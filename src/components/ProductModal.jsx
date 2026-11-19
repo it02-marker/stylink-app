@@ -78,7 +78,7 @@ export default function ProductModal({ item, onClose, contactInfo, onCopyOem, co
                   {brandLogosMap[item.brand] ? (
                     <img
                       src={brandLogosMap[item.brand]}
-                      alt={item.brand}
+                      alt=""
                       className="max-h-full max-w-full object-contain"
                     />
                   ) : (

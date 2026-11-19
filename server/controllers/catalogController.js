@@ -59,7 +59,8 @@ export async function getCatalogItems(req, res) {
       compatibility: item.compatibility,
       availability: item.stock.statusLabel,
       stock: item.stock,
-      image: item.image,
+      image: item.image || item.images?.[0] || '',
+      images: item.images?.length ? item.images : item.image ? [item.image] : [],
       description: item.description,
     }));
 

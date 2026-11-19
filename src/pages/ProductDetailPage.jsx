@@ -152,7 +152,7 @@ export default function ProductDetailPage() {
                     {brandLogosMap[product.brand] ? (
                       <img
                         src={brandLogosMap[product.brand]}
-                        alt={product.brand}
+                        alt=""
                         className="max-h-full max-w-full object-contain"
                       />
                     ) : (
@@ -324,7 +324,7 @@ export default function ProductDetailPage() {
                         {brandLogosMap[item.brand] ? (
                           <img
                             src={brandLogosMap[item.brand]}
-                            alt={item.brand}
+                            alt=""
                             className="max-h-full max-w-full object-contain"
                           />
                         ) : (

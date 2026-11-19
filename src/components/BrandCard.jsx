@@ -26,7 +26,7 @@ export default function BrandCard({ brand }) {
         <div className="w-20 h-12 flex-shrink-0 flex items-center justify-center p-1">
           <img
             src={brand.logo}
-            alt={`${brand.brand} Parts`}
+            alt=""
             draggable="false"
             className="max-h-full max-w-full object-contain grayscale group-hover:grayscale-0 transition"
           />

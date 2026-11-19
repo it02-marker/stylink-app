@@ -189,7 +189,7 @@ export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
                     />
                     {logo && (
                       <div className="w-5 h-4 flex items-center justify-center shrink-0">
-                        <img src={logo} alt={brand} className="max-h-full max-w-full object-contain" />
+                        <img src={logo} alt="" className="max-h-full max-w-full object-contain" />
                       </div>
                     )}
                     <span className="text-xs truncate">{brand}</span>
@@ -321,7 +321,7 @@ export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
               >
                 {logo && (
                   <span className="w-5 h-4 flex items-center justify-center bg-white/90 p-0.5 rounded-none">
-                    <img src={logo} alt={brand} className="max-h-full max-w-full object-contain" />
+                    <img src={logo} alt="" className="max-h-full max-w-full object-contain" />
                   </span>
                 )}
                 <span>{brand}</span>
@@ -445,78 +445,59 @@ export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
             </div>
 
             {filteredItems.length > 0 ? (
-              <div className="grid grid-cols-1 min-[400px]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+              <div className="grid grid-cols-1 min-[400px]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 justify-center gap-4 lg:justify-start">
                 {filteredItems.map((item) => (
                   <Link
                     key={item.id}
                     to={`/catalog/${item.id}`}
-                    className="bg-white rounded-none border border-gray-300 hover:border-brand-orange hover:shadow-md transition-all duration-150 flex flex-col justify-between group h-full cursor-pointer"
+                    className="group flex aspect-[4/5] min-w-[9rem] w-full max-w-[22rem] cursor-pointer flex-col rounded-none border border-gray-300 bg-white text-center transition-all duration-150 @container hover:shadow-md"
                   >
-                    <div className="space-y-3">
-                      <div className="relative h-44 bg-gray-900 overflow-hidden">
-                        {item.image && (
-                          <img
-                            src={item.image}
-                            alt={item.name}
-                            loading="lazy"
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                          />
-                        )}
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-
-                        {item.brand && (
-                          <div className="absolute top-2 left-2 bg-white/95 rounded-none px-2 py-1 shadow-md border border-gray-200 flex items-center justify-center h-7 max-w-[85px] backdrop-blur-sm">
-                            {brandLogosMap[item.brand] ? (
-                              <img
-                                src={brandLogosMap[item.brand]}
-                                alt={item.brand}
-                                className="max-h-full max-w-full object-contain"
-                              />
-                            ) : (
-                              <span className="text-[9px] font-black text-brand-navy uppercase tracking-wider">
-                                {item.brand}
-                              </span>
-                            )}
-                          </div>
-                        )}
-
-                        <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-brand-orange text-white text-[9px] font-bold uppercase px-1.5 py-0.5 tracking-wider shadow">
-                          View Part
-                        </div>
-                      </div>
-
-                      <div className="px-3 space-y-2">
-                        <h3 className="text-xs font-bold text-brand-navy uppercase group-hover:text-brand-orange transition leading-snug line-clamp-2 min-h-[2.25rem]">
-                          {item.name}
-                        </h3>
-
-                        {item.oemNumber && (
-                          <div className="inline-flex max-w-full flex-wrap items-center gap-1.5 bg-gray-100 rounded-none px-2 py-0.5 text-[10px] text-gray-700 font-mono border border-gray-200">
-                            <span className="text-gray-400 font-sans text-[9px] font-bold">OEM:</span>
-                            <span className="min-w-0 break-all font-bold text-[10px]">{item.oemNumber}</span>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                handleCopyOem(item.id, item.oemNumber);
-                              }}
-                              className="text-gray-400 hover:text-brand-orange transition ml-0.5"
-                              title="Copy OEM"
+                    <div className="flex min-h-0 flex-[0_0_60%] flex-col items-center justify-center gap-[clamp(0.125rem,1.5cqw,0.5rem)] overflow-hidden px-[clamp(0.375rem,4cqw,1rem)] py-[clamp(0.25rem,3cqw,0.875rem)]">
+                      {item.brand && (
+                        <div className="flex h-[clamp(0.75rem,8cqw,1.5rem)] max-w-full items-center justify-center">
+                          {brandLogosMap[item.brand] ? (
+                            <img src={brandLogosMap[item.brand]} alt="" className="max-h-full max-w-[clamp(2.5rem,24cqw,5rem)] object-contain" />
+                          ) : (
+                            <span
+                              className="max-w-full whitespace-nowrap overflow-hidden text-ellipsis font-black uppercase tracking-wider text-brand-orange"
+                              style={{ fontSize: `clamp(0.25rem, ${Math.min(3, 110 / item.brand.length)}cqw, 0.625rem)` }}
                             >
-                              <i
-                                className={`fa-regular ${copiedId === item.id ? 'fa-circle-check text-emerald-600' : 'fa-copy'
-                                  }`}
-                              ></i>
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="p-3 pt-4 flex items-center justify-center border-t border-gray-100 mt-2">
+                              {item.brand}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      <h3
+                        className="w-full overflow-hidden text-ellipsis whitespace-nowrap font-bold uppercase leading-snug text-brand-navy transition group-hover:text-brand-orange"
+                        style={{ fontSize: `clamp(0.25rem, ${Math.min(3.8, 132 / item.name.length)}cqw, 0.75rem)` }}
+                      >
+                        {item.name}
+                      </h3>
+                      {item.oemNumber && (
+                        <div className="inline-flex w-full max-w-full flex-nowrap items-center justify-center gap-[clamp(0.125rem,1cqw,0.375rem)] whitespace-nowrap font-mono text-[clamp(0.4rem,3.5cqw,0.625rem)] text-gray-700">
+                          <span className="font-sans font-bold text-gray-400">OEM:</span>
+                          <span
+                            className="min-w-0 overflow-hidden text-ellipsis font-bold"
+                            style={{ fontSize: `clamp(0.25rem, ${Math.min(3.5, 100 / item.oemNumber.length)}cqw, 0.625rem)` }}
+                          >
+                            {item.oemNumber}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              handleCopyOem(item.id, item.oemNumber);
+                            }}
+                            className="text-gray-400 transition hover:text-brand-orange"
+                            title="Copy OEM"
+                          >
+                            <i className={`fa-regular ${copiedId === item.id ? 'fa-circle-check text-emerald-600' : 'fa-copy'}`}></i>
+                          </button>
+                        </div>
+                      )}
                       <div
-                        className="flex items-center gap-1.5"
+                        className="flex max-w-full flex-nowrap items-center justify-center gap-[clamp(0.25rem,1.5cqw,0.375rem)]"
                         onClick={(e) => {
                           e.preventDefault();
                           e.stopPropagation();
@@ -526,35 +507,45 @@ export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
                           href={getWhatsAppLink(item)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex h-9 items-center gap-2 rounded-full border border-brand-navy bg-gray-50 px-4 text-[10px] font-bold uppercase tracking-wide text-brand-navy transition hover:bg-brand-orange hover:border-brand-orange hover:text-white"
+                          className="inline-flex min-h-[clamp(1.25rem,11cqw,2rem)] max-w-full flex-nowrap items-center justify-center gap-[clamp(0.25rem,1.5cqw,0.5rem)] whitespace-nowrap rounded-full border border-brand-navy bg-gray-50 px-[clamp(0.375rem,3cqw,1rem)] py-1 text-[clamp(0.4rem,3.5cqw,0.625rem)] font-bold uppercase leading-tight tracking-wide text-brand-navy transition hover:border-brand-orange hover:bg-brand-orange hover:text-white"
                           title="Enquire on WhatsApp"
                           aria-label="Enquire on WhatsApp"
                         >
-                          <i className="fa-brands fa-whatsapp text-sm"></i>
+                          <i className="fa-brands fa-whatsapp text-[clamp(0.625rem,5cqw,0.875rem)]"></i>
                           <span>WhatsApp</span>
                         </a>
                         {contactInfo?.primaryTel && (
                           <a
                             href={contactInfo.primaryTel}
-                            className="flex h-9 w-9 items-center justify-center rounded-full border border-brand-navy bg-gray-50 text-brand-navy transition hover:bg-brand-orange hover:border-brand-orange hover:text-white"
+                            className="flex h-[clamp(1.25rem,11cqw,2rem)] w-[clamp(1.25rem,11cqw,2rem)] shrink-0 items-center justify-center rounded-full border border-brand-navy bg-gray-50 text-[clamp(0.5rem,4cqw,0.75rem)] text-brand-navy transition hover:border-brand-orange hover:bg-brand-orange hover:text-white"
                             title="Call Branch"
                             aria-label="Call Branch"
                           >
-                            <i className="fa-solid fa-phone text-xs"></i>
+                            <i className="fa-solid fa-phone"></i>
                           </a>
                         )}
                       </div>
+                    </div>
+                    <div className="relative min-h-0 flex-1 overflow-hidden bg-gray-900 mb-[clamp(0.25rem,3cqw,0.75rem)]">
+                      {item.image && (
+                        <img
+                          src={item.image}
+                          alt={item.name}
+                          loading="lazy"
+                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                      )}
                     </div>
                   </Link>
                 ))}
               </div>
             ) : (
-              <div className="bg-white rounded-none border border-gray-300 p-8 text-center space-y-3">
-                <div className="w-10 h-10 bg-orange-100 text-brand-orange rounded-none flex items-center justify-center mx-auto text-lg">
-                  <i className="fa-solid fa-magnifying-glass"></i>
-                </div>
-                <h3 className="text-sm font-bold text-brand-navy uppercase">No Matching Parts Found</h3>
-                <div>
+              <div className="grid grid-cols-1 min-[400px]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 justify-center gap-4 lg:justify-start">
+                <div className="flex aspect-[4/5] min-w-[9rem] w-full max-w-[22rem] flex-col items-center justify-center space-y-3 border border-gray-300 bg-white p-8 text-center">
+                  <div className="flex h-10 w-10 items-center justify-center bg-orange-100 text-lg text-brand-orange">
+                    <i className="fa-solid fa-magnifying-glass"></i>
+                  </div>
+                  <h3 className="text-sm font-bold text-brand-navy uppercase">No Matching Parts Found</h3>
                   <button
                     type="button"
                     onClick={handleClearAll}

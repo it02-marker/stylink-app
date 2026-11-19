@@ -30,7 +30,7 @@ export default function Footer() {
             >
               <img
                 src={contactInfo.logoUrl}
-                alt="Stylink Truck Parts Logo"
+                alt=""
                 className="h-10 w-auto object-contain bg-white/10 p-1 border border-white/20"
               />
               <span>

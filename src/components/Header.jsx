@@ -66,7 +66,7 @@ export default function Header() {
             <Link to="/" className="flex items-center gap-2 sm:gap-3">
               <img
                 src={contactInfo.logoUrl}
-                alt="Stylink Truck Parts Logo"
+                alt=""
                 className="h-8 sm:h-10 lg:h-12 w-auto object-contain"
               />
               <span className="text-sm sm:text-base lg:text-xl xl:text-2xl font-black tracking-tighter text-brand-navy uppercase">

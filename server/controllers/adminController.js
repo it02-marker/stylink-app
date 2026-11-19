@@ -22,7 +22,8 @@ function serializeProduct(item) {
     oemNumbers: item.oemNumbers,
     compatibility: item.compatibility,
     stock: item.stock,
-    image: item.image,
+    image: item.image || item.images?.[0] || '',
+    images: item.images?.length ? item.images : item.image ? [item.image] : [],
     description: item.description,
     createdAt: item.createdAt,
   };
@@ -99,7 +100,10 @@ export async function createAdminProduct(req, res) {
     const brandId = text(body.brandId, 50);
     const categoryId = text(body.categoryId, 50);
     const compatibility = text(body.compatibility, 500);
-    const image = text(body.image, 2048);
+    const images = Array.isArray(body.images)
+      ? body.images.map((value) => text(value, 2048)).filter(Boolean)
+      : [];
+    const image = text(body.image, 2048) || images[0] || '';
     const description = text(body.description, 3000);
     const statusLabel = text(body.statusLabel, 120);
     const inStock = body.inStock === true;
@@ -120,14 +124,16 @@ export async function createAdminProduct(req, res) {
       throw validationError('Choose valid branches');
     }
 
-    try {
-      const imageUrl = new URL(image);
-      if (!['http:', 'https:'].includes(imageUrl.protocol)) {
-        throw validationError('Image must use an http or https URL');
+    for (const imageUrlValue of new Set([image, ...images])) {
+      try {
+        const imageUrl = new URL(imageUrlValue);
+        if (!['http:', 'https:'].includes(imageUrl.protocol)) {
+          throw validationError('Images must use http or https URLs');
+        }
+      } catch (error) {
+        if (error.statusCode) throw error;
+        throw validationError('Enter valid image URLs');
       }
-    } catch (error) {
-      if (error.statusCode) throw error;
-      throw validationError('Enter a valid image URL');
     }
 
     const [brand, category, branches, existingProduct] = await Promise.all([
@@ -156,6 +162,7 @@ export async function createAdminProduct(req, res) {
         availableBranches: branchIds,
       },
       image,
+      images: images.length ? images : [image],
       description,
     });
 
