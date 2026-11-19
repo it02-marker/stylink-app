@@ -7,6 +7,7 @@ export default function ProductDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
+  const [copiedRelatedId, setCopiedRelatedId] = useState(null);
   const relatedScrollRef = useRef(null);
   const scrollbarTrackRef = useRef(null);
   const [scrollbar, setScrollbar] = useState({
@@ -109,6 +110,10 @@ export default function ProductDetailPage() {
   const baseUrl = contactInfo?.whatsappUrl || 'https://wa.me/';
   const whatsappMsg = `Hi Stylink Truck Parts, I am inquiring about the ${product.brand || ''} ${product.name || ''} (OEM: ${product.oemNumber || 'N/A'}). Please confirm availability and pricing.`;
   const whatsappLink = `${baseUrl}?text=${encodeURIComponent(whatsappMsg)}`;
+  const getRelatedWhatsAppLink = (item) => {
+    const message = `Hello, I would like to check availability and price for: ${item.name} (${item.brand}, OEM: ${item.oemNumber}).`;
+    return `${baseUrl}?text=${encodeURIComponent(message)}`;
+  };
 
   if (loading) return <div className="py-32 text-center text-gray-600">Loading part details...</div>;
   return (
@@ -310,47 +315,85 @@ export default function ProductDetailPage() {
                 <Link
                   key={item.id}
                   to={`/catalog/${item.id}`}
-                  className="group flex w-72 shrink-0 snap-start flex-col justify-between bg-white transition-all duration-300 cursor-pointer sm:w-80"
+                  className="group flex w-72 shrink-0 snap-start flex-col rounded-2xl border border-gray-200 bg-white p-3 text-center shadow-sm transition-shadow duration-200 @container hover:shadow-lg sm:w-80"
                 >
-                <div>
-                  <div className="h-56 overflow-hidden relative sm:h-64">
-                    <img
-                      src={item.image}
-                      alt={item.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
+                  <div className="relative aspect-square w-full overflow-hidden rounded-xl">
                     {item.brand && (
-                      <div className="absolute top-2 left-2 bg-white/95 px-2 py-1 shadow-sm border border-gray-200 flex items-center justify-center h-6 max-w-[75px] backdrop-blur-sm z-10">
+                      <div className="absolute left-2 top-2 z-10 flex h-[clamp(1rem,8cqw,1.5rem)] max-w-[clamp(3rem,24cqw,5rem)] items-center justify-center rounded bg-white/90 p-1">
                         {brandLogosMap[item.brand] ? (
-                          <img
-                            src={brandLogosMap[item.brand]}
-                            alt=""
-                            className="max-h-full max-w-full object-contain"
-                          />
+                          <img src={brandLogosMap[item.brand]} alt="" className="max-h-full max-w-full object-contain" />
                         ) : (
-                          <span className="text-[8px] font-black text-brand-navy uppercase tracking-wider">
+                          <span className="max-w-full overflow-hidden text-ellipsis whitespace-nowrap font-black uppercase tracking-wider text-brand-orange">
                             {item.brand}
                           </span>
                         )}
                       </div>
                     )}
+                    {item.image && (
+                      <img
+                        src={item.image}
+                        alt={item.name}
+                        loading="lazy"
+                        className="h-full w-full object-contain"
+                      />
+                    )}
                   </div>
-                  <div className="space-y-3 p-5">
-                    <h4 className="min-h-[2.5rem] text-sm font-bold uppercase leading-snug text-brand-navy line-clamp-2 transition group-hover:text-brand-orange">
+                  <div className="flex flex-col items-center gap-[clamp(0.5rem,3cqw,0.875rem)] pt-4">
+                    <h4 className="w-full whitespace-normal break-words text-sm font-bold uppercase leading-snug text-brand-navy transition group-hover:text-brand-orange sm:text-base">
                       {item.name}
                     </h4>
                     {item.oemNumber && (
-                      <p className="truncate font-mono text-xs text-gray-500">
-                        OEM: <span className="font-bold text-gray-700">{item.oemNumber}</span>
-                      </p>
+                      <div className="inline-flex w-full max-w-full flex-nowrap items-center justify-center gap-1.5 whitespace-nowrap font-mono text-xs text-gray-700">
+                        <span className="font-sans font-bold text-gray-400">OEM:</span>
+                        <span className="min-w-0 overflow-hidden text-ellipsis font-bold">
+                          {item.oemNumber}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(event) => {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            navigator.clipboard?.writeText(item.oemNumber);
+                            setCopiedRelatedId(item.id);
+                            window.setTimeout(() => setCopiedRelatedId(null), 2000);
+                          }}
+                          className="shrink-0 text-gray-400 transition hover:text-brand-orange"
+                          title="Copy OEM"
+                        >
+                          <i className={`fa-regular ${copiedRelatedId === item.id ? 'fa-circle-check text-emerald-600' : 'fa-copy'}`}></i>
+                        </button>
+                      </div>
                     )}
+                    <div
+                      className="flex max-w-full flex-nowrap items-center gap-2"
+                      onClick={(event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                      }}
+                    >
+                      <a
+                        href={getRelatedWhatsAppLink(item)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-8 max-w-full flex-nowrap items-center justify-center gap-2 whitespace-nowrap rounded-full border border-brand-navy bg-gray-50 px-3 py-1.5 text-[10px] font-bold uppercase leading-tight tracking-wide text-brand-navy transition hover:border-brand-orange hover:bg-brand-orange hover:text-white"
+                        title="Enquire on WhatsApp"
+                        aria-label="Enquire on WhatsApp"
+                      >
+                        <i className="fa-brands fa-whatsapp text-sm"></i>
+                        <span>WhatsApp</span>
+                      </a>
+                      {contactInfo?.primaryTel && (
+                        <a
+                          href={contactInfo.primaryTel}
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-brand-navy bg-gray-50 text-xs text-brand-navy transition hover:border-brand-orange hover:bg-brand-orange hover:text-white"
+                          title="Call Branch"
+                          aria-label="Call Branch"
+                        >
+                          <i className="fa-solid fa-phone"></i>
+                        </a>
+                      )}
+                    </div>
                   </div>
-                </div>
-
-                <div className="flex items-center justify-between px-5 pb-5 pt-2 text-xs font-bold uppercase tracking-wider text-brand-orange">
-                  <span>View Details</span>
-                  <i className="fa-solid fa-arrow-right text-[9px] group-hover:translate-x-1 transition-transform"></i>
-                </div>
                 </Link>
               ))}
           </div>

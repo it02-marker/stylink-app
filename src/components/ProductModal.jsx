@@ -29,7 +29,7 @@ export default function ProductModal({ item, onClose, contactInfo, onCopyOem, co
       aria-modal="true"
     >
       <div
-        className="bg-white border border-gray-300 w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl flex flex-col relative"
+        className="bg-white border border-gray-300 w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl flex flex-col relative"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header Bar */}
@@ -57,14 +57,14 @@ export default function ProductModal({ item, onClose, contactInfo, onCopyOem, co
         {/* Modal Body */}
         <div className="p-5 sm:p-6 space-y-5">
           {/* Main Visual & Key Data */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {/* Image */}
-            <div className="relative h-56 sm:h-64 overflow-hidden group flex items-center justify-center">
+            <div className="relative aspect-square overflow-hidden rounded-xl border border-gray-200 bg-white p-3 group flex items-center justify-center">
               {item.image ? (
                 <img
                   src={item.image}
                   alt={item.name}
-                  className="w-full h-full object-cover"
+                  className="h-full w-full object-contain"
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-gray-500">
@@ -74,7 +74,7 @@ export default function ProductModal({ item, onClose, contactInfo, onCopyOem, co
 
               {/* Brand Logo overlay in the top corner of the modal image */}
               {item.brand && (
-                <div className="absolute top-3 left-3 bg-white/95 px-2.5 py-1.5 shadow-md border border-gray-200 flex items-center justify-center h-8 max-w-[100px] backdrop-blur-sm">
+                <div className="absolute left-2 top-2 flex h-8 max-w-[100px] items-center justify-center rounded-lg border border-gray-200 bg-white/90 p-1.5 shadow-sm backdrop-blur-sm">
                   {brandLogosMap[item.brand] ? (
                     <img
                       src={brandLogosMap[item.brand]}
@@ -91,13 +91,13 @@ export default function ProductModal({ item, onClose, contactInfo, onCopyOem, co
             </div>
 
             {/* Quick Specs */}
-            <div className="flex flex-col justify-between space-y-3">
+            <div className="flex flex-col items-center gap-3 rounded-xl border border-gray-200 bg-white p-4 text-center">
               <div>
                 <h3 className="text-base sm:text-lg font-black text-brand-navy uppercase leading-snug">
                   {item.name}
                 </h3>
                 {item.category && (
-                  <p className="text-[11px] text-gray-500 uppercase tracking-wider mt-1 font-semibold">
+                  <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-gray-500">
                     Category: <span className="text-brand-orange font-bold">{item.category}</span>
                   </p>
                 )}
@@ -105,7 +105,7 @@ export default function ProductModal({ item, onClose, contactInfo, onCopyOem, co
 
               {/* OEM Code Box */}
               {item.oemNumber && (
-                <div className="bg-gray-50 border border-gray-200 p-3 space-y-1">
+                <div className="w-full space-y-1 rounded-xl border border-gray-200 bg-gray-50 p-3">
                   <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">
                     OEM / Part Number
                   </span>
@@ -116,7 +116,7 @@ export default function ProductModal({ item, onClose, contactInfo, onCopyOem, co
                     <button
                       type="button"
                       onClick={() => onCopyOem && onCopyOem(item.id, item.oemNumber)}
-                      className="px-2.5 py-1 bg-white border border-gray-300 hover:border-brand-orange text-gray-700 hover:text-brand-orange text-[10px] font-bold uppercase transition flex items-center gap-1 shrink-0"
+                      className="px-2.5 py-1 rounded-lg bg-white border border-gray-300 hover:border-brand-orange text-gray-700 hover:text-brand-orange text-[10px] font-bold uppercase transition flex items-center gap-1 shrink-0"
                       title="Copy OEM"
                     >
                       <i
@@ -131,12 +131,12 @@ export default function ProductModal({ item, onClose, contactInfo, onCopyOem, co
               )}
 
               {/* Action Buttons inside Quick Specs */}
-              <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid w-full grid-cols-1 gap-3 pt-1">
                 <a
                   href={whatsappLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="min-h-12 rounded-lg bg-transparent px-4 py-3 text-xs font-bold uppercase tracking-wide text-emerald-700 transition-colors hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 flex items-center justify-center gap-2 text-center"
+                  className="min-h-12 rounded-xl border border-emerald-100 bg-emerald-50/50 px-4 py-3 text-xs font-bold uppercase tracking-wide text-emerald-700 transition-colors hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 flex items-center justify-center gap-2 text-center"
                 >
                   <i className="fa-brands fa-whatsapp text-base"></i>
                   <span>Ask about availability</span>
@@ -144,7 +144,7 @@ export default function ProductModal({ item, onClose, contactInfo, onCopyOem, co
                 {contactInfo?.primaryTel && (
                   <a
                     href={contactInfo.primaryTel}
-                    className="min-h-12 rounded-lg bg-transparent px-4 py-3 text-xs font-bold uppercase tracking-wide text-brand-navy transition-colors hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-navy flex items-center justify-center gap-2 text-center"
+                    className="min-h-12 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-xs font-bold uppercase tracking-wide text-brand-navy transition-colors hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-navy flex items-center justify-center gap-2 text-center"
                   >
                     <i className="fa-solid fa-phone text-sm"></i>
                     <span>Call sales desk</span>
@@ -155,10 +155,10 @@ export default function ProductModal({ item, onClose, contactInfo, onCopyOem, co
           </div>
 
           {/* Detailed Info Sections */}
-          <div className="border-t border-gray-200 pt-4 space-y-3">
+          <div className="grid gap-3 border-t border-gray-200 pt-4">
             {/* Compatibility */}
             {item.compatibility && (
-              <div className="bg-amber-50/60 border-l-4 border-amber-500 p-3">
+              <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4">
                 <h4 className="text-[11px] font-bold uppercase tracking-wider text-amber-900 flex items-center gap-1.5 mb-1">
                   <i className="fa-solid fa-truck-moving text-amber-700"></i>
                   Vehicle Compatibility
@@ -171,11 +171,11 @@ export default function ProductModal({ item, onClose, contactInfo, onCopyOem, co
 
             {/* Full Description */}
             {item.description && (
-              <div className="space-y-1">
+              <div className="space-y-2 rounded-xl border border-gray-200 bg-white p-4">
                 <h4 className="text-[11px] font-bold uppercase tracking-wider text-brand-navy">
                   Part Specification & Description
                 </h4>
-                <p className="text-xs sm:text-sm text-gray-600 leading-relaxed bg-gray-50 p-3 border border-gray-200">
+                <p className="rounded-lg bg-gray-50 p-3 text-xs sm:text-sm text-gray-600 leading-relaxed">
                   {item.description}
                 </p>
               </div>

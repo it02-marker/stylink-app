@@ -3,6 +3,37 @@ import { Link, useSearchParams } from 'react-router-dom';
 import ProductModal from './ProductModal';
 
 import { useSiteData } from '../context/SiteDataContext';
+
+const DESKTOP_ITEMS_PER_PAGE = 12;
+const MOBILE_ITEMS_PER_PAGE = 8;
+const MOBILE_BREAKPOINT = '(max-width: 639px)';
+
+const normalizeFilterValue = (value) => String(value ?? '').trim().toLowerCase();
+
+const getItemBrandValues = (item) => {
+  const details = item.brandDetails;
+  return [
+    item.brand,
+    item.brandCode,
+    typeof details === 'string' ? details : details?.code,
+    typeof details === 'string' ? details : details?.name,
+  ]
+    .map(normalizeFilterValue)
+    .filter(Boolean);
+};
+
+const getItemCategoryValues = (item) => {
+  const details = item.categoryDetails;
+  return [
+    item.category,
+    item.categorySlug,
+    typeof details === 'string' ? details : details?.slug,
+    typeof details === 'string' ? details : details?.label,
+  ]
+    .map(normalizeFilterValue)
+    .filter(Boolean);
+};
+
 export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
   const { catalogCategories, catalogBrands, catalogItems, brandLogosMap, contactInfo } = useSiteData();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -10,6 +41,12 @@ export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
   const selectedBrands = searchParams.getAll('brand');
   const [selectedCategories, setSelectedCategories] = useState([]);
   const [inStockOnly, setInStockOnly] = useState(false);
+  const [itemsPerPage, setItemsPerPage] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia(MOBILE_BREAKPOINT).matches
+      ? MOBILE_ITEMS_PER_PAGE
+      : DESKTOP_ITEMS_PER_PAGE
+  );
+  const [currentPage, setCurrentPage] = useState(1);
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
   const [copiedId, setCopiedId] = useState(null);
   const [selectedProduct, setSelectedProduct] = useState(null);
@@ -26,16 +63,28 @@ export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
     return [...new Set(filterBrands)].sort();
   }, [catalogBrands]);
 
+  const getBrandName = (brandCode) =>
+    catalogItems.find((item) => getItemBrandValues(item).includes(normalizeFilterValue(brandCode)))
+      ?.brandDetails?.name || brandCode;
+
   const { brandCounts, categoryCounts } = useMemo(() => {
     const bCounts = {};
     const cCounts = {};
 
-    filterableBrands.forEach((b) => (bCounts[b] = 0));
-    filterableCategories.forEach((c) => (cCounts[c.id] = 0));
+    filterableBrands.forEach((brand) => (bCounts[normalizeFilterValue(brand)] = 0));
+    filterableCategories.forEach((category) => (cCounts[normalizeFilterValue(category.id)] = 0));
 
     catalogItems.forEach((item) => {
-      if (bCounts[item.brand] !== undefined) bCounts[item.brand] += 1;
-      if (cCounts[item.category] !== undefined) cCounts[item.category] += 1;
+      const brandValues = new Set(getItemBrandValues(item));
+      const categoryValues = new Set(getItemCategoryValues(item));
+      filterableBrands.forEach((brand) => {
+        if (brandValues.has(normalizeFilterValue(brand))) bCounts[normalizeFilterValue(brand)] += 1;
+      });
+      filterableCategories.forEach((category) => {
+        if (categoryValues.has(normalizeFilterValue(category.id))) {
+          cCounts[normalizeFilterValue(category.id)] += 1;
+        }
+      });
     });
 
     return { brandCounts: bCounts, categoryCounts: cCounts };
@@ -56,12 +105,29 @@ export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
+  useEffect(() => {
+    const mobileQuery = window.matchMedia(MOBILE_BREAKPOINT);
+    const updateItemsPerPage = (event) => {
+      setItemsPerPage(
+        event.matches ? MOBILE_ITEMS_PER_PAGE : DESKTOP_ITEMS_PER_PAGE
+      );
+      setCurrentPage(1);
+    };
+
+    mobileQuery.addEventListener('change', updateItemsPerPage);
+    return () => mobileQuery.removeEventListener('change', updateItemsPerPage);
+  }, []);
+
   const handleBrandToggle = (brand) => {
     const nextParams = new URLSearchParams(searchParams);
     const currentBrands = nextParams.getAll('brand');
     nextParams.delete('brand');
-    const nextBrands = currentBrands.includes(brand)
-      ? currentBrands.filter((currentBrand) => currentBrand !== brand)
+    const normalizedBrand = normalizeFilterValue(brand);
+    const isSelected = currentBrands.some(
+      (currentBrand) => normalizeFilterValue(currentBrand) === normalizedBrand
+    );
+    const nextBrands = isSelected
+      ? currentBrands.filter((currentBrand) => normalizeFilterValue(currentBrand) !== normalizedBrand)
       : [...currentBrands, brand];
     nextBrands.forEach((currentBrand) => nextParams.append('brand', currentBrand));
     setSearchParams(nextParams, { replace: true });
@@ -82,12 +148,22 @@ export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
     setSearchParams(nextParams, { replace: true });
   };
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchParams, selectedCategories, inStockOnly, searchQuery]);
+
   const filteredItems = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = normalizeFilterValue(searchQuery);
 
     return catalogItems.filter((item) => {
-      if (selectedBrands.length > 0 && !selectedBrands.includes(item.brand)) return false;
-      if (selectedCategories.length > 0 && !selectedCategories.includes(item.category)) return false;
+      if (
+        selectedBrands.length > 0 &&
+        !selectedBrands.some((brand) => getItemBrandValues(item).includes(normalizeFilterValue(brand)))
+      ) return false;
+      if (
+        selectedCategories.length > 0 &&
+        !selectedCategories.some((category) => getItemCategoryValues(item).includes(normalizeFilterValue(category)))
+      ) return false;
 
       if (inStockOnly) {
         const isAvailable = item.availability && item.availability.toLowerCase().includes('in stock');
@@ -95,18 +171,30 @@ export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
       }
 
       if (q) {
-        return (
-          (item.name && item.name.toLowerCase().includes(q)) ||
-          (item.brand && item.brand.toLowerCase().includes(q)) ||
-          (item.oemNumber && item.oemNumber.toLowerCase().includes(q)) ||
-          (item.compatibility && item.compatibility.toLowerCase().includes(q)) ||
-          (item.description && item.description.toLowerCase().includes(q))
-        );
+        const searchableValues = [
+          item.name,
+          ...getItemBrandValues(item),
+          ...getItemCategoryValues(item),
+          item.oemNumber,
+          ...(Array.isArray(item.oemNumbers) ? item.oemNumbers : []),
+          item.compatibility,
+          item.description,
+        ];
+        return searchableValues.some((value) => normalizeFilterValue(value).includes(q));
       }
 
       return true;
     });
   }, [catalogItems, selectedBrands, selectedCategories, inStockOnly, searchQuery]);
+
+  const pageCount = Math.ceil(filteredItems.length / itemsPerPage);
+  const visiblePage = Math.min(currentPage, Math.max(pageCount, 1));
+  const pageItems = filteredItems.slice(
+    (visiblePage - 1) * itemsPerPage,
+    visiblePage * itemsPerPage
+  );
+  const firstVisibleItem = filteredItems.length === 0 ? 0 : (visiblePage - 1) * itemsPerPage + 1;
+  const lastVisibleItem = Math.min(visiblePage * itemsPerPage, filteredItems.length);
 
   const activeFiltersCount =
     selectedBrands.length +
@@ -169,7 +257,9 @@ export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
           </h4>
           <div className="space-y-1.5">
             {filterableBrands.map((brand) => {
-              const isChecked = selectedBrands.includes(brand);
+              const isChecked = selectedBrands.some(
+                (selectedBrand) => normalizeFilterValue(selectedBrand) === normalizeFilterValue(brand)
+              );
               const logo = brandLogosMap[brand];
               return (
                 <label
@@ -192,10 +282,10 @@ export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
                         <img src={logo} alt="" className="max-h-full max-w-full object-contain" />
                       </div>
                     )}
-                    <span className="text-xs truncate">{brand}</span>
+                    <span className="text-xs truncate">{getBrandName(brand)}</span>
                   </div>
                   <span className="text-[10px] text-gray-400 font-normal shrink-0 ml-1">
-                    {brandCounts[brand] || 0}
+                    {brandCounts[normalizeFilterValue(brand)] || 0}
                   </span>
                 </label>
               );
@@ -214,7 +304,9 @@ export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
           </h4>
           <div className="space-y-1.5">
             {filterableCategories.map((cat) => {
-              const isChecked = selectedCategories.includes(cat.id);
+              const isChecked = selectedCategories.some(
+                (selectedCategory) => normalizeFilterValue(selectedCategory) === normalizeFilterValue(cat.id)
+              );
               return (
                 <label
                   key={cat.id}
@@ -235,7 +327,7 @@ export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
                     </span>
                   </div>
                   <span className="text-[10px] text-gray-400">
-                    {categoryCounts[cat.id] || 0}
+                    {categoryCounts[normalizeFilterValue(cat.id)] || 0}
                   </span>
                 </label>
               );
@@ -306,7 +398,9 @@ export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
             All Brands
           </button>
           {filterableBrands.map((brand) => {
-            const isSelected = selectedBrands.includes(brand);
+            const isSelected = selectedBrands.some(
+              (selectedBrand) => normalizeFilterValue(selectedBrand) === normalizeFilterValue(brand)
+            );
             const logo = brandLogosMap[brand];
             return (
               <button
@@ -324,9 +418,9 @@ export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
                     <img src={logo} alt="" className="max-h-full max-w-full object-contain" />
                   </span>
                 )}
-                <span>{brand}</span>
+                <span>{getBrandName(brand)}</span>
                 <span className={`text-[10px] ml-0.5 ${isSelected ? 'text-white/80' : 'text-gray-400'}`}>
-                  ({brandCounts[brand] || 0})
+                  ({brandCounts[normalizeFilterValue(brand)] || 0})
                 </span>
               </button>
             );
@@ -384,7 +478,7 @@ export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery && setSearchQuery(e.target.value)}
-                    placeholder="Search part name, OEM..."
+                    placeholder="Search part, brand, category, OEM..."
                     className="w-full pl-8 pr-7 py-2 bg-gray-50 border border-gray-300 text-gray-900 placeholder-gray-400 text-xs rounded-none focus:outline-none focus:ring-1 focus:ring-brand-orange font-medium"
                   />
                   {searchQuery && (
@@ -399,7 +493,7 @@ export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
                 </div>
 
                 <div className="text-[11px] font-bold uppercase text-gray-500 whitespace-nowrap">
-                  Showing <span className="text-brand-navy">{filteredItems.length}</span> / {catalogItems.length}
+                  Showing <span className="text-brand-navy">{firstVisibleItem}-{lastVisibleItem}</span> of {filteredItems.length}
                 </div>
               </div>
 
@@ -446,39 +540,47 @@ export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
 
             {filteredItems.length > 0 ? (
               <div className="grid grid-cols-1 min-[400px]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 justify-center gap-4 lg:justify-start">
-                {filteredItems.map((item) => (
+                {pageItems.map((item) => (
                   <Link
                     key={item.id}
                     to={`/catalog/${item.id}`}
-                    className="group flex aspect-[4/5] min-w-[9rem] w-full max-w-[22rem] cursor-pointer flex-col rounded-none border border-gray-300 bg-white text-center transition-all duration-150 @container hover:shadow-md"
+                    className="group flex min-w-[9rem] w-full max-w-[22rem] cursor-pointer flex-col rounded-2xl border border-gray-200 bg-white p-3 text-center shadow-sm transition-shadow duration-200 @container hover:shadow-lg"
                   >
-                    <div className="flex min-h-0 flex-[0_0_60%] flex-col items-center justify-center gap-[clamp(0.125rem,1.5cqw,0.5rem)] overflow-hidden px-[clamp(0.375rem,4cqw,1rem)] py-[clamp(0.25rem,3cqw,0.875rem)]">
+                    <div className="relative aspect-square w-full overflow-hidden rounded-xl">
                       {item.brand && (
-                        <div className="flex h-[clamp(0.75rem,8cqw,1.5rem)] max-w-full items-center justify-center">
+                        <div className="absolute left-2 top-2 z-10 flex h-[clamp(1rem,8cqw,1.5rem)] max-w-[clamp(3rem,24cqw,5rem)] items-center justify-center rounded bg-white/90 p-1">
                           {brandLogosMap[item.brand] ? (
-                            <img src={brandLogosMap[item.brand]} alt="" className="max-h-full max-w-[clamp(2.5rem,24cqw,5rem)] object-contain" />
+                            <img src={brandLogosMap[item.brand]} alt="" className="max-h-full max-w-full object-contain" />
                           ) : (
                             <span
-                              className="max-w-full whitespace-nowrap overflow-hidden text-ellipsis font-black uppercase tracking-wider text-brand-orange"
-                              style={{ fontSize: `clamp(0.25rem, ${Math.min(3, 110 / item.brand.length)}cqw, 0.625rem)` }}
+                              className="max-w-full overflow-hidden text-ellipsis whitespace-nowrap font-black uppercase tracking-wider text-brand-orange"
+                              style={{ fontSize: `clamp(0.125rem, ${Math.min(3, 100 / item.brand.length)}cqw, 0.625rem)` }}
                             >
                               {item.brand}
                             </span>
                           )}
                         </div>
                       )}
+                      {item.image && (
+                        <img
+                          src={item.image}
+                          alt={item.name}
+                          loading="lazy"
+                          className="h-full w-full object-contain"
+                        />
+                      )}
+                    </div>
+                    <div className="flex flex-col items-center gap-[clamp(0.5rem,3cqw,0.875rem)] pt-4">
                       <h3
-                        className="w-full overflow-hidden text-ellipsis whitespace-nowrap font-bold uppercase leading-snug text-brand-navy transition group-hover:text-brand-orange"
-                        style={{ fontSize: `clamp(0.25rem, ${Math.min(3.8, 132 / item.name.length)}cqw, 0.75rem)` }}
+                        className="w-full whitespace-normal break-words text-sm font-bold uppercase leading-snug text-brand-navy transition group-hover:text-brand-orange sm:text-base"
                       >
                         {item.name}
                       </h3>
                       {item.oemNumber && (
-                        <div className="inline-flex w-full max-w-full flex-nowrap items-center justify-center gap-[clamp(0.125rem,1cqw,0.375rem)] whitespace-nowrap font-mono text-[clamp(0.4rem,3.5cqw,0.625rem)] text-gray-700">
+                        <div className="inline-flex w-full max-w-full flex-nowrap items-center justify-center gap-1.5 whitespace-nowrap font-mono text-xs text-gray-700">
                           <span className="font-sans font-bold text-gray-400">OEM:</span>
                           <span
                             className="min-w-0 overflow-hidden text-ellipsis font-bold"
-                            style={{ fontSize: `clamp(0.25rem, ${Math.min(3.5, 100 / item.oemNumber.length)}cqw, 0.625rem)` }}
                           >
                             {item.oemNumber}
                           </span>
@@ -497,7 +599,7 @@ export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
                         </div>
                       )}
                       <div
-                        className="flex max-w-full flex-nowrap items-center justify-center gap-[clamp(0.25rem,1.5cqw,0.375rem)]"
+                        className="flex max-w-full flex-nowrap items-center gap-2"
                         onClick={(e) => {
                           e.preventDefault();
                           e.stopPropagation();
@@ -507,17 +609,17 @@ export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
                           href={getWhatsAppLink(item)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex min-h-[clamp(1.25rem,11cqw,2rem)] max-w-full flex-nowrap items-center justify-center gap-[clamp(0.25rem,1.5cqw,0.5rem)] whitespace-nowrap rounded-full border border-brand-navy bg-gray-50 px-[clamp(0.375rem,3cqw,1rem)] py-1 text-[clamp(0.4rem,3.5cqw,0.625rem)] font-bold uppercase leading-tight tracking-wide text-brand-navy transition hover:border-brand-orange hover:bg-brand-orange hover:text-white"
+                          className="inline-flex min-h-8 max-w-full flex-nowrap items-center justify-center gap-2 whitespace-nowrap rounded-full border border-brand-navy bg-gray-50 px-3 py-1.5 text-[10px] font-bold uppercase leading-tight tracking-wide text-brand-navy transition hover:border-brand-orange hover:bg-brand-orange hover:text-white"
                           title="Enquire on WhatsApp"
                           aria-label="Enquire on WhatsApp"
                         >
-                          <i className="fa-brands fa-whatsapp text-[clamp(0.625rem,5cqw,0.875rem)]"></i>
+                          <i className="fa-brands fa-whatsapp text-sm"></i>
                           <span>WhatsApp</span>
                         </a>
                         {contactInfo?.primaryTel && (
                           <a
                             href={contactInfo.primaryTel}
-                            className="flex h-[clamp(1.25rem,11cqw,2rem)] w-[clamp(1.25rem,11cqw,2rem)] shrink-0 items-center justify-center rounded-full border border-brand-navy bg-gray-50 text-[clamp(0.5rem,4cqw,0.75rem)] text-brand-navy transition hover:border-brand-orange hover:bg-brand-orange hover:text-white"
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-brand-navy bg-gray-50 text-xs text-brand-navy transition hover:border-brand-orange hover:bg-brand-orange hover:text-white"
                             title="Call Branch"
                             aria-label="Call Branch"
                           >
@@ -525,16 +627,6 @@ export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
                           </a>
                         )}
                       </div>
-                    </div>
-                    <div className="relative min-h-0 flex-1 overflow-hidden bg-gray-900 mb-[clamp(0.25rem,3cqw,0.75rem)]">
-                      {item.image && (
-                        <img
-                          src={item.image}
-                          alt={item.name}
-                          loading="lazy"
-                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                        />
-                      )}
                     </div>
                   </Link>
                 ))}
@@ -555,6 +647,31 @@ export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
                   </button>
                 </div>
               </div>
+            )}
+            {pageCount > 1 && (
+              <nav className="flex items-center justify-center gap-3 pt-2" aria-label="Catalog pagination">
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
+                  disabled={visiblePage === 1}
+                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 bg-white text-brand-navy transition hover:border-brand-orange disabled:cursor-not-allowed disabled:opacity-40"
+                  aria-label="Previous page"
+                >
+                  <i className="fa-solid fa-chevron-left" aria-hidden="true"></i>
+                </button>
+                <span className="text-xs font-semibold text-gray-600" aria-live="polite">
+                  Page {visiblePage} of {pageCount}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((page) => Math.min(pageCount, page + 1))}
+                  disabled={visiblePage === pageCount}
+                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 bg-white text-brand-navy transition hover:border-brand-orange disabled:cursor-not-allowed disabled:opacity-40"
+                  aria-label="Next page"
+                >
+                  <i className="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                </button>
+              </nav>
             )}
           </div>
         </div>
