@@ -548,7 +548,7 @@ export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
                   >
                     <div className="relative aspect-square w-full overflow-hidden rounded-xl">
                       {item.brand && (
-                        <div className="absolute left-2 top-2 z-10 flex h-[clamp(1rem,8cqw,1.5rem)] max-w-[clamp(3rem,24cqw,5rem)] items-center justify-center rounded bg-white/90 p-1">
+                        <div className="absolute left-2 top-2 z-10 flex h-[clamp(1.5rem,10cqw,2rem)] max-w-[clamp(4rem,32cqw,6.5rem)] items-center justify-center rounded bg-white/90 p-1">
                           {brandLogosMap[item.brand] ? (
                             <img src={brandLogosMap[item.brand]} alt="" className="max-h-full max-w-full object-contain" />
                           ) : (

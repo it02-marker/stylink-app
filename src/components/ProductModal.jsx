@@ -74,7 +74,7 @@ export default function ProductModal({ item, onClose, contactInfo, onCopyOem, co
 
               {/* Brand Logo overlay in the top corner of the modal image */}
               {item.brand && (
-                <div className="absolute left-2 top-2 flex h-8 max-w-[100px] items-center justify-center rounded-lg border border-gray-200 bg-white/90 p-1.5 shadow-sm backdrop-blur-sm">
+                <div className="absolute left-2 top-2 flex h-10 max-w-[120px] items-center justify-center rounded-lg border border-gray-200 bg-white/90 p-1.5 shadow-sm backdrop-blur-sm">
                   {brandLogosMap[item.brand] ? (
                     <img
                       src={brandLogosMap[item.brand]}
