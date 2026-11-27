@@ -1,8 +1,6 @@
 import React from 'react';
-import { useSiteData } from '../context/SiteDataContext';
+import { brandLogos } from '../data/siteContent';
 export default function BrandsMarquee() {
-  const { brands: brandLogos } = useSiteData();
-
   // Triple the logos to guarantee seamless infinite scrolling on all display sizes
   const repeatedLogos = [...brandLogos, ...brandLogos, ...brandLogos, ...brandLogos];
 

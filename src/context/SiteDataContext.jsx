@@ -1,4 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { brandLogos, contactInfo, socialLinks } from '../data/siteContent';
 
 const SiteDataContext = createContext(null);
 const REFRESH_INTERVAL_MS = 15_000;
@@ -11,100 +13,119 @@ async function fetchJson(path, signal) {
   return response.json();
 }
 
-export function SiteDataProvider({ children }) {
-  const [data, setData] = useState({
-    featuredBrands: [],
-    branches: [],
-    brands: [],
-    slides: [],
-    heroSections: {},
-    features: [],
-    testimonials: [],
-    company: null,
-    navLinks: [],
-    contactInfo: {},
-    socialLinks: [],
-    catalogItems: [],
-    catalogCategories: [],
-    catalogBrands: [],
-    brandLogosMap: {},
-    loading: true,
-  });
+function createBrandLogosMap(brands, catalogItems) {
+  const brandLogosMap = {};
+  for (const brand of brands) {
+    if (brand.code && brand.logoUrl) brandLogosMap[brand.code] = brand.logoUrl;
+  }
+  for (const item of catalogItems) {
+    if (item.brand && item.brandDetails?.logoUrl) {
+      brandLogosMap[item.brand] = item.brandDetails.logoUrl;
+    }
+  }
+  return brandLogosMap;
+}
+
+const STATIC_BRAND_LOGOS_MAP = createBrandLogosMap(brandLogos, []);
+
+const EMPTY_SITE_DATA = {
+  featuredBrands: [],
+  branches: [],
+  testimonials: [],
+  contactInfo,
+  socialLinks,
+  catalogItems: [],
+  catalogCategories: [],
+  catalogBrands: [],
+  catalogLoading: false,
+  catalogError: null,
+  brandLogosMap: STATIC_BRAND_LOGOS_MAP,
+  loading: false,
+};
+
+export function SiteDataProvider({ children, initialData }) {
+  const { pathname } = useLocation();
+  const [data, setData] = useState(() => ({
+    ...EMPTY_SITE_DATA,
+    ...initialData,
+  }));
 
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
     let refreshTimer;
+    const isHomePage = pathname === '/';
+    const isCatalogPage = pathname === '/catalog' || pathname.startsWith('/catalog/');
 
     async function loadSiteData() {
-      try {
-        const [
-          featuredBrands,
-          branches,
-          brands,
-          slides,
-          heroSections,
-          features,
-          testimonials,
-          company,
-          catalogItems,
-          filters,
-        ] = await Promise.all([
-          fetchJson('/api/featured-brands', controller.signal),
-          fetchJson('/api/branches', controller.signal),
-          fetchJson('/api/brands', controller.signal),
-          fetchJson('/api/slides', controller.signal),
-          fetchJson('/api/hero-sections', controller.signal),
-          fetchJson('/api/features', controller.signal),
-          fetchJson('/api/testimonials', controller.signal),
-          fetchJson('/api/company', controller.signal),
-          fetchJson('/api/catalog', controller.signal),
-          fetchJson('/api/catalog/filters', controller.signal),
-        ]);
-
-        if (!active) return;
-
-        const safeBrands = Array.isArray(brands) ? brands : [];
-        const safeCatalog = Array.isArray(catalogItems) ? catalogItems : [];
-
-        const brandLogosMap = {};
-        for (const b of safeBrands) {
-          if (b.code && b.logoUrl) brandLogosMap[b.code] = b.logoUrl;
-        }
-        for (const item of safeCatalog) {
-          if (item.brand && item.brandDetails?.logoUrl) {
-            brandLogosMap[item.brand] = item.brandDetails.logoUrl;
-          }
-        }
-
-        setData({
-          featuredBrands: Array.isArray(featuredBrands) ? featuredBrands : [],
-          branches: Array.isArray(branches) ? branches : [],
-          brands: safeBrands,
-          slides: Array.isArray(slides) ? slides : [],
-          heroSections: heroSections && typeof heroSections === 'object' ? heroSections : {},
-          features: Array.isArray(features) ? features : [],
-          testimonials: Array.isArray(testimonials) ? testimonials : [],
-          company: company || null,
-          navLinks: company?.navigation || [],
-          contactInfo: company?.contact || {},
-          socialLinks: company?.socials || [],
-          catalogItems: safeCatalog,
-          catalogCategories: filters?.categories || [],
-          catalogBrands: filters?.brands || [],
-          brandLogosMap,
-          loading: false,
+      const sitePaths = {
+        branches: '/api/branches',
+        ...(isHomePage
+          ? {
+              featuredBrands: '/api/featured-brands',
+              testimonials: '/api/testimonials',
+            }
+          : {}),
+      };
+      const siteRequest = Promise.all(
+        Object.entries(sitePaths).map(async ([key, path]) => [
+          key,
+          await fetchJson(path, controller.signal),
+        ])
+      );
+      const siteTask = siteRequest
+        .then((entries) => {
+          if (!active) return;
+          const siteData = Object.fromEntries(entries);
+          setData((previous) => ({
+            ...previous,
+            ...siteData,
+            featuredBrands: Array.isArray(siteData.featuredBrands)
+              ? siteData.featuredBrands
+              : previous.featuredBrands,
+            testimonials: Array.isArray(siteData.testimonials)
+              ? siteData.testimonials
+              : previous.testimonials,
+          }));
+        })
+        .catch((error) => {
+          if (!active || error.name === 'AbortError') return;
+          console.error('Failed to load site data:', error);
         });
-      } catch (err) {
-        if (active && err.name !== 'AbortError') {
-          console.error('Failed to load site data:', err);
-        }
-      } finally {
-        if (active) {
-          setData((prev) => ({ ...prev, loading: false }));
-          refreshTimer = setTimeout(loadSiteData, REFRESH_INTERVAL_MS);
-        }
-      }
+
+      const catalogTask = isCatalogPage
+        ? Promise.all([
+            fetchJson('/api/catalog', controller.signal),
+            fetchJson('/api/catalog/filters', controller.signal),
+          ])
+            .then(([catalogItems, filters]) => {
+              if (!active) return;
+              const safeCatalog = Array.isArray(catalogItems) ? catalogItems : [];
+              setData((previous) => ({
+                ...previous,
+                catalogItems: safeCatalog,
+                catalogCategories: filters?.categories || [],
+                catalogBrands: filters?.brands || [],
+                catalogLoading: false,
+                catalogError: null,
+                brandLogosMap: createBrandLogosMap(brandLogos, safeCatalog),
+              }));
+            })
+            .catch((error) => {
+              if (!active || error.name === 'AbortError') return;
+              console.error('Failed to load catalog data:', error);
+              setData((previous) => ({
+                ...previous,
+                catalogLoading: false,
+                catalogError: error.message || 'Catalog data could not be loaded.',
+              }));
+            })
+        : Promise.resolve();
+
+      await Promise.all([catalogTask, siteTask]);
+      if (!active) return;
+      setData((previous) => ({ ...previous, loading: false }));
+      refreshTimer = setTimeout(loadSiteData, REFRESH_INTERVAL_MS);
     }
 
     loadSiteData();
@@ -114,7 +135,7 @@ export function SiteDataProvider({ children }) {
       clearTimeout(refreshTimer);
       controller.abort();
     };
-  }, []);
+  }, [pathname]);
 
   return (
     <SiteDataContext.Provider value={data}>

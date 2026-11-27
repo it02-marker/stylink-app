@@ -35,7 +35,15 @@ const getItemCategoryValues = (item) => {
 };
 
 export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
-  const { catalogCategories, catalogBrands, catalogItems, brandLogosMap, contactInfo } = useSiteData();
+  const {
+    catalogCategories,
+    catalogBrands,
+    catalogItems,
+    catalogLoading,
+    catalogError,
+    brandLogosMap,
+    contactInfo,
+  } = useSiteData();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const selectedBrands = searchParams.getAll('brand');
@@ -538,7 +546,15 @@ export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
               )}
             </div>
 
-            {filteredItems.length > 0 ? (
+            {catalogLoading ? (
+              <p className="border border-gray-300 bg-white p-8 text-center text-sm text-gray-600" role="status">
+                Loading parts and suggestions...
+              </p>
+            ) : catalogError ? (
+              <p className="border border-red-200 bg-white p-8 text-center text-sm text-red-700" role="alert">
+                Could not load catalog suggestions: {catalogError}
+              </p>
+            ) : filteredItems.length > 0 ? (
               <div className="grid grid-cols-1 min-[400px]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 justify-center gap-4 lg:justify-start">
                 {pageItems.map((item) => (
                   <Link

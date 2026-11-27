@@ -1,12 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { useSiteData } from '../context/SiteDataContext';
+import { heroSections } from '../data/heroContent';
 
 export default function AboutHero() {
-  const { heroSections } = useSiteData();
   const content = heroSections.about;
-
-  if (!content) return null;
 
   return (
     <section className="relative min-h-[clamp(26rem,72svh,34rem)] sm:min-h-[80dvh] flex items-center bg-brand-navy py-16 sm:py-24 overflow-hidden border-b border-white/10">

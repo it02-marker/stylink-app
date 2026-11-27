@@ -1,22 +1,12 @@
-name: Deploy to GitHub Pages
+name: Verify Vercel SSR build
 
 on:
   push:
     branches: ['main']
   workflow_dispatch:
 
-# Give the workflow permission to clone repo and deploy to gh-pages branch
-permissions:
-  contents: write
-  pages: write
-  id-token: write
-
-concurrency:
-  group: 'pages'
-  cancel-in-progress: true
-
 jobs:
-  build-and-deploy:
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -33,10 +23,3 @@ jobs:
 
       - name: Build
         run: npm run build
-
-      - name: Deploy to GitHub Pages
-        uses: JamesIves/github-pages-deploy-action@v4
-        with:
-          folder: dist
-          branch: gh-pages
-          token: ${{ secrets.GITHUB_TOKEN }}

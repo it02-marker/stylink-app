@@ -1,6 +1,11 @@
 {
   "buildCommand": "npm run build",
-  "outputDirectory": "dist",
+  "outputDirectory": "dist/client",
+  "functions": {
+    "api/render.js": {
+      "includeFiles": "dist/client/index.html"
+    }
+  },
   "rewrites": [
     {
       "source": "/api/:path*",
@@ -8,7 +13,7 @@
     },
     {
       "source": "/(.*)",
-      "destination": "/index.html"
+      "destination": "/api/render?path=$1"
     }
   ]
 }

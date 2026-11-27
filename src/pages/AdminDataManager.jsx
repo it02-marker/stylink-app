@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import AdminRecordForm from './AdminRecordForm';
-import CompanySettingsForms from './CompanySettingsForms';
 
 async function readJson(response) {
   const body = await response.json().catch(() => ({}));
@@ -453,21 +452,6 @@ export default function AdminDataManager() {
               )}
             </div>
           </div>
-          {resourceKey === 'company' && selectedId && recordData && !advancedMode ? (
-            <CompanySettingsForms
-              key={selectedId}
-              fields={schema.fields}
-              references={schema.references}
-              value={recordData}
-              saving={saving}
-              onSave={(nextRecord) => setPendingConfirmation({
-                title: 'Confirm database change',
-                message: 'Are you sure you want to save these company settings?',
-                confirmLabel: 'Confirm changes',
-                onConfirm: () => commitSave(nextRecord, selectedId, false),
-              })}
-            />
-          ) : (
           <form onSubmit={saveRecord}>
           {!recordData ? (
             <p className="border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">
@@ -506,7 +490,6 @@ export default function AdminDataManager() {
             </button>
           </div>
           </form>
-          )}
         </section>
       </div>
       {pendingConfirmation && (

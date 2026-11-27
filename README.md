@@ -42,15 +42,9 @@ Built with **React 18**, **Vite**, and **Tailwind CSS**.
     │   ├── Footer.jsx           # Multi-branch directory, social links & legal
     │   └── WhatsAppButton.jsx   # Floating responsive WhatsApp CTA
     └── data/
-        ├── navigation.js        # Nav links, logo, and core contacts
-        ├── slides.js            # Hero carousel slide content & images
-        ├── brands.js            # Partner & OEM brand logos
-        ├── company.js           # Mission, vision, and core company values
-        ├── products.js          # Featured truck brand categories
-        ├── features.js          # "Why Choose Us" cards
-        ├── testimonials.js      # Customer reviews and quotes
-        ├── branches.js          # Harare HQ, CBD, and Bulawayo locations
-        └── socials.js           # Social media profiles
+        ├── navigation.js        # Static navbar links, logo, and call number
+        ├── heroContent.js       # Static hero copy and carousel images
+        └── siteContent.js       # About copy, benefits, brands, contacts, and socials
 ```
 
 ---
@@ -74,7 +68,7 @@ Open your browser at `http://localhost:3000` (or the port specified by Vite in y
 npm run build
 ```
 
-The optimized static assets will be output to the `dist/` folder.
+The browser assets and server-rendering bundle are output to `dist/client/` and `dist/server/`.
 
 ### 4. Preview the Production Build
 ```bash
@@ -83,16 +77,16 @@ npm run preview
 
 ## Admin product portal
 
-Open `/#/admin` to sign in and manage all database data. On first login, the configured `ADMIN_PASSWORD` environment variable is migrated into the database as a salted scrypt hash; after this initial setup, authentication uses the database credential and `ADMIN_PASSWORD` can be removed. Use the admin page's **Change admin password** form to update it; new passwords must be at least 12 characters. Password changes invalidate other active admin sessions. If `ADMIN_SESSION_SECRET` is omitted, the backend generates a temporary random secret for that process. Sessions signed with an auto-generated secret become invalid when the backend restarts, so configure a stable private secret for production. Admin sessions use an expiring, HttpOnly cookie, and admin changes require a same-origin request.
+Open `/admin` to sign in and manage all database data. Existing `/#/admin` links are redirected client-side. On first login, the configured `ADMIN_PASSWORD` environment variable is migrated into the database as a salted scrypt hash; after this initial setup, authentication uses the database credential and `ADMIN_PASSWORD` can be removed. Use the admin page's **Change admin password** form to update it; new passwords must be at least 12 characters. Password changes invalidate other active admin sessions. If `ADMIN_SESSION_SECRET` is omitted, the backend generates a temporary random secret for that process. Sessions signed with an auto-generated secret become invalid when the backend restarts, so configure a stable private secret for production. Admin sessions use an expiring, HttpOnly cookie, and admin changes require a same-origin request.
 
-The admin portal's **Manage all database data** section can create, edit, and permanently delete records in every application collection: products, brands, categories, branches, slides, hero sections, features, testimonials, company settings, and customer inquiries. Hero section records control the headings, highlighted text, descriptions, breadcrumb labels, background images, and optional calls to action on the home, about, catalog, and outlets pages. Every schema field is available through a form, including nested fields and repeatable lists; an advanced JSON mode is also available. When creating records in advanced mode, submit one object or an array of up to 50 records for bulk insertion. MongoDB Extended JSON `$oid` references and JSON-encoded array fields are normalized for imports. Select multiple records on a page for bulk deletion, or use the delete button on an individual record. Records are validated against their Mongoose schema, while IDs and timestamps are managed by the server. Deleting a record may affect other records that reference it.
+The admin portal's **Manage all database data** section can create, edit, and permanently delete records in the database-backed collections: products, brands, categories, branches, testimonials, and customer inquiries. About Us copy, benefits, brand logos, contact and social links, hero headings, descriptions, breadcrumbs, background images, calls to action, carousel slides, and navbar details are static frontend content in `src/data/`. About and Outlets only read branch details from the backend; the Outlets message form submits inquiries to the backend.
 
-To add the default hero-section records to an existing database without replacing other data or overwriting existing hero edits, run `npm run seed:hero-sections`. The regular full database seed also includes these defaults, but clears and recreates the other seeded collections.
+To remove existing database records for content now maintained in the frontend, configure `MONGODB_URI` in `server/.env` and run `npm run cleanup:static-content`. This deletes records from the `slides`, `heroSections`, `features`, and `company` collections.
 
 ## Deploy on Vercel
 
-Import this repository in Vercel with the repository root as the project root. The included `vercel.json` configures the Vite build and SPA routing, and `api/[...path].js` serves the Express API as a Vercel Function.
+Import this repository in Vercel with the repository root as the project root. Vercel runs the Vite client and server-rendered builds; public routes are rendered with required dynamic backend data before the HTML is sent to visitors and search engines. Set `SITE_API_URL` only if the API base URL differs from `https://stylink-api-n2gn.onrender.com/api`, and update the `/api` rewrite destination in `vercel.json` to match.
 
-Before deploying, add `MONGODB_URI` in the Vercel project's Environment Variables for the environments you use. Rotate any MongoDB credentials that have been committed to Git history; do not reuse them or commit `.env` files.
+Connect the repository to Vercel and assign the production domain there. GitHub Actions now verifies the SSR build instead of publishing a static GitHub Pages deployment, since GitHub Pages cannot run the server renderer. Server-rendered HTML is edge-cached briefly; data changes may take up to 30 seconds to appear on cached pages.
 
 # stylink-website

@@ -1,8 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useSiteData } from '../context/SiteDataContext';
+import { contactInfo, socialLinks } from '../data/siteContent';
 export default function Footer() {
-  const { contactInfo, branches: branchesData, socialLinks } = useSiteData();
+  const { branches: branchesData } = useSiteData();
 
   const currentYear = new Date().getFullYear();
 

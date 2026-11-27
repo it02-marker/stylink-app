@@ -5,14 +5,9 @@ import Brand from '../models/Brand.js';
 import Category from '../models/Category.js';
 import Branch from '../models/Branch.js';
 import CatalogItem from '../models/CatalogItem.js';
-import Slide from '../models/Slide.js';
-import HeroSection from '../models/HeroSection.js';
-import Feature from '../models/Feature.js';
 import Testimonial from '../models/Testimonial.js';
-import Company from '../models/Company.js';
 
 import { branchesData } from './data/branches.js';
-import { brandLogos } from './data/brands.js';
 import { productsData } from './data/products.js';
 import {
   catalogCategories,
@@ -20,13 +15,8 @@ import {
   brandLogosMap,
   catalogItems,
 } from './data/catalog.js';
-import { heroSlides } from './data/slides.js';
-import { heroSections } from './data/hero-sections.js';
-import { featuresData } from './data/features.js';
 import { testimonialsData } from './data/testimonials.js';
-import { companyOverview } from './data/company.js';
-import { navLinks, contactInfo } from './data/navigation.js';
-import { socialLinks } from './data/socials.js';
+import { brandLogos } from '../../src/data/siteContent.js';
 
 dotenv.config({ path: './server/.env' });
 
@@ -43,11 +33,7 @@ async function seed() {
       Category.deleteMany({}),
       Branch.deleteMany({}),
       CatalogItem.deleteMany({}),
-      Slide.deleteMany({}),
-      HeroSection.deleteMany({}),
-      Feature.deleteMany({}),
       Testimonial.deleteMany({}),
-      Company.deleteMany({}),
     ]);
 
     // 1. Seed Branches
@@ -170,35 +156,16 @@ async function seed() {
       }))
     );
 
-    // 5. Seed Slides, Features, Testimonials & Company Profile
-    const [slides, heroSectionDocs, features, testimonials] = await Promise.all([
-      Slide.insertMany(heroSlides.map((s) => ({
-        order: s.id,
-        name: s.name,
-        imageUrl: s.imageUrl,
-        alt: s.alt,
-      }))),
-      HeroSection.insertMany(heroSections),
-      Feature.insertMany(featuresData.map((f, idx) => ({ order: idx + 1, ...f }))),
+    // 5. Seed Testimonials
+    const [testimonials] = await Promise.all([
       Testimonial.insertMany(testimonialsData),
-      Company.create({
-        slug: 'stylink-zw',
-        ...companyOverview,
-        contact: contactInfo,
-        navigation: navLinks.map((n, idx) => ({ ...n, order: idx + 1 })),
-        socials: socialLinks,
-      }),
     ]);
 
     console.log(`✓ branches:      ${branchDocs.length}`);
     console.log(`✓ brands:        ${brandDocs.length} (unified marquee, featured cards & catalog brands)`);
     console.log(`✓ categories:    ${categoryDocs.length}`);
     console.log(`✓ catalog_items: ${catalogDocs.length} (linked to Brand, Category & Branch ObjectIds)`);
-    console.log(`✓ slides:        ${slides.length}`);
-    console.log(`✓ hero sections: ${heroSectionDocs.length}`);
-    console.log(`✓ features:      ${features.length}`);
     console.log(`✓ testimonials:  ${testimonials.length}`);
-    console.log(`✓ company:       1 corporate profile document`);
   } catch (err) {
     console.error('Seed error:', err);
   } finally {

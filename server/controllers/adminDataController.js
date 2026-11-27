@@ -2,11 +2,7 @@ import Branch from "../models/Branch.js";
 import Brand from "../models/Brand.js";
 import CatalogItem from "../models/CatalogItem.js";
 import Category from "../models/Category.js";
-import Company from "../models/Company.js";
-import Feature from "../models/Feature.js";
 import Inquiry from "../models/Inquiry.js";
-import HeroSection from "../models/HeroSection.js";
-import Slide from "../models/Slide.js";
 import Testimonial from "../models/Testimonial.js";
 
 const RESOURCES = {
@@ -14,11 +10,7 @@ const RESOURCES = {
   brands: { label: "Brands", model: Brand },
   categories: { label: "Categories", model: Category },
   branches: { label: "Branches", model: Branch },
-  slides: { label: "Slides", model: Slide },
-  heroSections: { label: "Hero sections", model: HeroSection },
-  features: { label: "Features", model: Feature },
   testimonials: { label: "Testimonials", model: Testimonial },
-  company: { label: "Company settings", model: Company },
   inquiries: { label: "Customer inquiries", model: Inquiry },
 };
 const REFERENCE_MODELS = {
@@ -325,16 +317,14 @@ export async function createAdminRecord(req, res) {
 export async function updateAdminRecord(req, res) {
   try {
     const { model } = getResource(req.params.resource);
-    const document = await model.findById(req.params.id);
+    const updatedValues = parseDocument(req.body, model);
+    const document = await model.findByIdAndUpdate(
+      req.params.id,
+      { $set: updatedValues },
+      { new: true, runValidators: true },
+    );
     if (!document) return res.status(404).json({ error: "Record not found" });
 
-    const updatedValues = parseDocument(req.body, model);
-    for (const path of Object.keys(model.schema.paths)) {
-      if (RESERVED_FIELDS.has(path)) continue;
-      const value = getDocumentValue(updatedValues, path);
-      document.set(path, value.exists ? value.value : undefined);
-    }
-    await document.save();
     return res.json(document.toObject());
   } catch (error) {
     return sendError(res, error, "update");

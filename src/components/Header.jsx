@@ -1,9 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
-import { useSiteData } from '../context/SiteDataContext';
+import { navLinks, navbarContent } from '../data/navigation';
 export default function Header() {
-  const { navLinks, contactInfo } = useSiteData();
-
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const location = useLocation();
@@ -65,7 +63,7 @@ export default function Header() {
           <div className="flex-shrink-0 flex items-center">
             <Link to="/" className="flex items-center gap-2 sm:gap-3">
               <img
-                src={contactInfo.logoUrl}
+                src={navbarContent.logoUrl}
                 alt=""
                 className="h-8 sm:h-10 lg:h-12 w-auto object-contain"
               />
@@ -94,7 +92,7 @@ export default function Header() {
               );
             })}
             <a
-              href={contactInfo.primaryTel}
+              href={navbarContent.primaryTel}
               className="px-4 xl:px-6 py-2.5 bg-brand-orange text-white text-xs xl:text-sm font-bold uppercase tracking-wider hover:bg-orange-700 transition shadow-sm"
             >
               Call Now
@@ -133,7 +131,7 @@ export default function Header() {
           id="mobile-menu"
           aria-label="Mobile navigation"
           aria-hidden={!isMobileMenuOpen}
-          inert={!isMobileMenuOpen}
+          inert={!isMobileMenuOpen ? '' : undefined}
           className={`fixed right-0 top-14 z-50 flex h-[calc(100dvh-3.5rem)] w-[min(85vw,20rem)] flex-col gap-4 overflow-y-auto border-l border-brand-border bg-white px-5 py-5 shadow-xl transition-transform duration-300 ease-in-out sm:top-16 sm:h-[calc(100dvh-4rem)] lg:hidden ${
             isMobileMenuOpen ? 'translate-x-0' : 'translate-x-full'
           }`}
@@ -157,7 +155,7 @@ export default function Header() {
             );
           })}
           <a
-            href={contactInfo.primaryTel}
+            href={navbarContent.primaryTel}
             onClick={closeMobileMenu}
             className="inline-block mt-2 px-6 py-2.5 bg-brand-orange text-white text-xs sm:text-sm font-bold uppercase tracking-wider text-center hover:bg-orange-700 transition"
           >

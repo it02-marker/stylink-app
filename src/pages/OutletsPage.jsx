@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import OutletsHero from '../components/OutletsHero';
-import BrandsMarquee from '../components/BrandsMarquee';
+import OutletsTeamGallery from '../components/OutletsTeamGallery';
 import { useSiteData } from '../context/SiteDataContext';
+import { contactInfo } from '../data/siteContent';
 export default function OutletsPage() {
-  const { contactInfo, branches } = useSiteData();
+  const { branches } = useSiteData();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submissionMessage, setSubmissionMessage] = useState(null);
 
@@ -46,114 +47,167 @@ export default function OutletsPage() {
   return (
     <>
       <OutletsHero />
-      <BrandsMarquee />
 
-      {/* Branch Details & Service Information */}
-      <section className="py-20 bg-gray-50">
+      <section className="bg-white py-16 sm:py-20 lg:py-24">
         <div className="site-container">
-          <div className="text-center max-w-3xl mx-auto mb-16">
-            <h2 className="text-3xl font-extrabold text-brand-navy uppercase tracking-tight">
-              Fast Commercial Spares Dispatch
+          <div className="mx-auto mb-10 max-w-3xl text-center">
+            <h2 className="text-2xl font-bold tracking-tight text-brand-navy sm:text-3xl">
+              Find your nearest outlet
             </h2>
-            <p className="text-gray-600 mt-4 text-base">
-              All branches maintain stock of OEM and replacement parts for quick collection or same-day dispatch 
-              to major towns, mines, farms, and transport depots across Zimbabwe.
+            <p className="mt-3 text-base leading-7 text-gray-600">
+              Visit a branch for parts advice and counter service. Call ahead to check availability or arrange collection.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 items-stretch gap-8 md:grid-cols-3">
-            <div className="rounded-2xl border border-gray-200 bg-white p-8 shadow-sm">
-              <div className="w-12 h-12 bg-orange-100 text-brand-orange rounded-xl flex items-center justify-center text-xl mb-6">
-                <i className="fa-solid fa-clock"></i>
-              </div>
-              <h3 className="text-lg font-bold text-brand-navy uppercase mb-3">Operating Hours</h3>
-              <ul className="grid gap-2 text-sm text-gray-600">
-                <li className="flex items-center justify-between gap-4 rounded-xl bg-gray-50 px-4 py-3">
-                  <span>Monday</span>
-                  <strong className="whitespace-nowrap text-brand-navy">8:00 AM - 5:00 PM</strong>
-                </li>
-                <li className="flex items-center justify-between gap-4 rounded-xl bg-gray-50 px-4 py-3">
-                  <span>Tuesday</span>
-                  <strong className="whitespace-nowrap text-brand-navy">8:00 AM - 5:00 PM</strong>
-                </li>
-                <li className="flex items-center justify-between gap-4 rounded-xl bg-gray-50 px-4 py-3">
-                  <span>Wednesday</span>
-                  <strong className="whitespace-nowrap text-brand-navy">8:00 AM - 5:00 PM</strong>
-                </li>
-                <li className="flex items-center justify-between gap-4 rounded-xl bg-gray-50 px-4 py-3">
-                  <span>Thursday</span>
-                  <strong className="whitespace-nowrap text-brand-navy">8:00 AM - 5:00 PM</strong>
-                </li>
-                <li className="flex items-center justify-between gap-4 rounded-xl bg-gray-50 px-4 py-3">
-                  <span>Friday</span>
-                  <strong className="whitespace-nowrap text-brand-navy">8:00 AM - 5:00 PM</strong>
-                </li>
-                <li className="flex items-center justify-between gap-4 rounded-xl bg-gray-50 px-4 py-3">
-                  <span>Saturday</span>
-                  <strong className="whitespace-nowrap text-brand-navy">8:00 AM - 1:00 PM</strong>
-                </li>
-                <li className="flex flex-col justify-center gap-1 rounded-xl bg-gray-50 px-4 py-3 text-gray-400">
-                  <span>Sunday & Holidays</span>
-                  <span>Emergency dispatch on request</span>
-                </li>
-              </ul>
-            </div>
+          <div className="grid items-stretch gap-5 md:grid-cols-3">
+            {branches.map((branch) => {
+              const address = branch.addressLines?.filter(Boolean).join(', ')
+                || [branch.address?.street, branch.address?.suburb, branch.address?.city].filter(Boolean).join(', ');
+              const directionsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
 
-            <div className="rounded-2xl border border-gray-200 bg-white p-8 shadow-sm">
-              <div className="w-12 h-12 bg-orange-100 text-brand-orange rounded-xl flex items-center justify-center text-xl mb-6">
-                <i className="fa-solid fa-truck-ramp-box"></i>
-              </div>
-              <h3 className="text-lg font-bold text-brand-navy uppercase mb-3">Countrywide Logistics</h3>
-              <p className="text-sm text-gray-600 leading-relaxed">
-                Breakdown outside town? We partner with trusted courier and bus logistics services 
-                to ensure urgent spares reach Mutare, Gweru, Masvingo, Chinhoyi, and Beitbridge within hours.
-              </p>
-            </div>
-
-            <div className="bg-white p-8 rounded-2xl border border-gray-200 shadow-sm">
-              <div className="w-12 h-12 bg-orange-100 text-brand-orange rounded-xl flex items-center justify-center text-xl mb-6">
-                <i className="fa-solid fa-headset"></i>
-              </div>
-              <h3 className="text-lg font-bold text-brand-navy uppercase mb-3">Parts Matching Help</h3>
-              <p className="text-sm text-gray-600 leading-relaxed mb-4">
-                Not sure about the part number? Send a photo or description to our dedicated technical WhatsApp line.
-              </p>
-              <a
-                href={contactInfo.whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs font-bold text-emerald-600 uppercase tracking-wider hover:underline flex items-center gap-1.5"
-              >
-                <i className="fa-brands fa-whatsapp text-sm"></i>
-                <span>Open WhatsApp Support</span>
-              </a>
-            </div>
+              return (
+                <article key={branch._id} className="flex min-h-56 h-full flex-col bg-brand-slate p-6 sm:p-7 lg:p-8">
+                  <div className="mb-5 flex h-10 w-10 shrink-0 items-center justify-center bg-white text-brand-orange">
+                    <i className="fa-solid fa-location-dot" aria-hidden="true"></i>
+                  </div>
+                  <h3 className="text-lg font-bold text-brand-navy">{branch.name}</h3>
+                  <p className="mt-2 min-h-12 text-sm leading-6 text-gray-600">{address}</p>
+                  <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-brand-border pt-5">
+                    <a href={branch.telLink} className="inline-flex items-center gap-2 text-sm font-semibold text-brand-navy hover:text-brand-orange">
+                      <i className="fa-solid fa-phone text-xs text-brand-orange" aria-hidden="true"></i>
+                      {branch.phone}
+                    </a>
+                    <a
+                      href={directionsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 text-sm font-semibold text-brand-navy hover:text-brand-orange"
+                    >
+                      Directions
+                      <i className="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden="true"></i>
+                    </a>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      <section id="leave-message" className="bg-white py-16 sm:py-20">
+      <OutletsTeamGallery />
+
+      <section className="bg-white pb-8 pt-16 sm:pb-10 sm:pt-20">
         <div className="site-container">
-          <div className="mx-auto grid max-w-6xl gap-8 rounded-3xl border border-gray-200 bg-gray-50 p-5 shadow-sm sm:p-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-12 lg:p-12">
-            <div className="flex flex-col justify-center">
-              <span className="mb-3 text-xs font-black uppercase tracking-[0.18em] text-brand-orange">
-                We’re here to help
-              </span>
-              <h2 className="text-3xl font-extrabold uppercase tracking-tight text-brand-navy sm:text-4xl">
-                Leave a Message
+          <div className="mx-auto mb-10 max-w-3xl text-center">
+            <h2 className="text-2xl font-bold tracking-tight text-brand-navy sm:text-3xl">
+              Fast Commercial Spares Dispatch
+            </h2>
+            <p className="mt-3 text-base leading-7 text-gray-600">
+              All branches maintain stock of OEM and replacement parts for quick collection or same-day dispatch
+                to major towns, mines, farms, and transport depots across Zimbabwe.
+              </p>
+            </div>
+          </div>
+      </section>
+
+      <section className="border-y border-brand-border bg-brand-slate py-12 sm:py-16">
+        <div className="site-container">
+          <div className="mx-auto grid max-w-7xl items-stretch gap-5 lg:grid-cols-2 lg:gap-8">
+            <article aria-labelledby="operating-hours-heading" className="border border-brand-border bg-white p-6 sm:p-8">
+              <div className="mb-5 flex items-center justify-center gap-3">
+                <i className="fa-solid fa-clock text-lg text-brand-orange" aria-hidden="true"></i>
+                <h2 id="operating-hours-heading" className="text-lg font-bold text-brand-navy">Operating Hours</h2>
+              </div>
+              <ul className="grid divide-y divide-brand-border text-sm text-gray-600 sm:grid-cols-2 sm:gap-x-8 sm:divide-y-0">
+                <li className="flex items-center justify-between gap-4 border-b border-brand-border py-3">
+                  <span>Monday</span>
+                  <strong className="whitespace-nowrap text-brand-navy">8:00 AM - 5:00 PM</strong>
+                </li>
+                <li className="flex items-center justify-between gap-4 border-b border-brand-border py-3">
+                  <span>Tuesday</span>
+                  <strong className="whitespace-nowrap text-brand-navy">8:00 AM - 5:00 PM</strong>
+                </li>
+                <li className="flex items-center justify-between gap-4 border-b border-brand-border py-3">
+                  <span>Wednesday</span>
+                  <strong className="whitespace-nowrap text-brand-navy">8:00 AM - 5:00 PM</strong>
+                </li>
+                <li className="flex items-center justify-between gap-4 border-b border-brand-border py-3">
+                  <span>Thursday</span>
+                  <strong className="whitespace-nowrap text-brand-navy">8:00 AM - 5:00 PM</strong>
+                </li>
+                <li className="flex items-center justify-between gap-4 border-b border-brand-border py-3">
+                  <span>Friday</span>
+                  <strong className="whitespace-nowrap text-brand-navy">8:00 AM - 5:00 PM</strong>
+                </li>
+                <li className="flex items-center justify-between gap-4 border-b border-brand-border py-3">
+                  <span>Saturday</span>
+                  <strong className="whitespace-nowrap text-brand-navy">8:00 AM - 1:00 PM</strong>
+                </li>
+                    <li className="flex flex-col gap-1 py-3 text-gray-500 sm:col-span-2">
+                    <span>Sunday &amp; Holidays</span>
+                    <span>Emergency dispatch on request</span>
+                    </li>
+                  </ul>
+                </article>
+
+                <div className="grid gap-5">
+                  <article aria-labelledby="logistics-heading" className="grid items-start gap-5 border border-brand-border bg-white p-6 sm:grid-cols-[3.5rem_1fr] sm:gap-6 sm:p-8">
+                    <div className="flex h-12 w-12 items-center justify-center bg-brand-slate text-brand-orange">
+                    <i className="fa-solid fa-truck-ramp-box text-xl" aria-hidden="true"></i>
+                    </div>
+                    <div>
+                    <h2 id="logistics-heading" className="mb-3 text-lg font-bold text-brand-navy">Countrywide Logistics</h2>
+                    <p className="max-w-4xl text-sm leading-7 text-gray-600">
+                      Breakdown outside town? We partner with trusted courier and bus logistics services
+                      to ensure urgent spares reach Mutare, Gweru, Masvingo, Chinhoyi, and Beitbridge within hours.
+                    </p>
+                    </div>
+                  </article>
+
+                  <article aria-labelledby="parts-help-heading" className="grid items-start gap-5 border border-brand-border bg-white p-6 sm:grid-cols-[3.5rem_1fr] sm:gap-6 sm:p-8">
+                    <div className="flex h-12 w-12 items-center justify-center bg-brand-slate text-brand-orange">
+                    <i className="fa-solid fa-headset text-xl" aria-hidden="true"></i>
+                    </div>
+                    <div>
+                    <h2 id="parts-help-heading" className="mb-3 text-lg font-bold text-brand-navy">Parts Matching Help</h2>
+                    <p className="mb-4 max-w-4xl text-sm leading-7 text-gray-600">
+                      Not sure about the part number? Send a photo or description to our dedicated technical WhatsApp line.
+                    </p>
+                    <a
+                      href={contactInfo.whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:underline"
+                    >
+                      <i className="fa-brands fa-whatsapp" aria-hidden="true"></i>
+                      <span>Open WhatsApp Support</span>
+                    </a>
+                    </div>
+                  </article>
+                </div>
+              </div>
+        </div>
+      </section>
+
+      <section className="border-y border-brand-border bg-brand-slate py-16 sm:py-20 lg:py-24">
+        <div className="site-container">
+          <div className="mx-auto grid max-w-7xl items-start gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:gap-16">
+            <div className="flex flex-col justify-center lg:py-8">
+              <h2 className="text-2xl font-bold tracking-tight text-brand-navy sm:text-3xl">
+                Talk to our team
               </h2>
-              <p className="mt-4 max-w-md text-sm leading-relaxed text-gray-600 sm:text-base">
+              <p className="mt-4 max-w-md text-base leading-7 text-gray-600">
                 Tell us what you need and our team will get back to you about parts, availability, or your nearest outlet.
               </p>
               <div className="mt-6 flex items-center gap-3 text-sm font-semibold text-brand-navy">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-100 text-brand-orange">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center border border-brand-border bg-white text-brand-orange">
                   <i className="fa-solid fa-comments" aria-hidden="true"></i>
                 </span>
                 We’ll connect you with the right team.
               </div>
             </div>
 
-            <form onSubmit={handleMessageSubmit} className="grid gap-4 rounded-2xl border border-gray-200 bg-white p-5 sm:grid-cols-2 sm:p-6">
+            <form id="leave-message" onSubmit={handleMessageSubmit} className="grid gap-x-5 gap-y-5 border border-brand-border bg-white p-5 sm:grid-cols-2 sm:p-7 lg:gap-x-6 lg:gap-y-6 lg:p-9">
               <label className="grid gap-1.5 text-xs font-bold uppercase tracking-wide text-gray-600">
                 Your name
                 <span className="relative">

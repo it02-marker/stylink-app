@@ -1,8 +1,6 @@
 import React from 'react';
-import { useSiteData } from '../context/SiteDataContext';
+import { featuresData } from '../data/siteContent';
 export default function WhyUs() {
-  const { features: featuresData } = useSiteData();
-
   return (
     <section id="why-us" className="py-20 bg-white border-t border-brand-border">
       <div className="site-container">
