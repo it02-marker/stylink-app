@@ -36,6 +36,7 @@ const getItemCategoryValues = (item) => {
 
 export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
   const {
+    brands,
     catalogCategories,
     catalogBrands,
     catalogItems,
@@ -72,8 +73,15 @@ export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
   }, [catalogBrands]);
 
   const getBrandName = (brandCode) =>
-    catalogItems.find((item) => getItemBrandValues(item).includes(normalizeFilterValue(brandCode)))
-      ?.brandDetails?.name || brandCode;
+    brands.find((brand) =>
+      [brand.code, brand.name]
+        .map(normalizeFilterValue)
+        .includes(normalizeFilterValue(brandCode))
+    )?.name
+    || catalogItems.find((item) =>
+      getItemBrandValues(item).includes(normalizeFilterValue(brandCode))
+    )?.brandDetails?.name
+    || brandCode;
 
   const { brandCounts, categoryCounts } = useMemo(() => {
     const bCounts = {};

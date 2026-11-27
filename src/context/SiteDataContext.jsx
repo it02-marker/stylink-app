@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { brandLogos, contactInfo, socialLinks } from '../data/siteContent';
+import { contactInfo, socialLinks } from '../data/siteContent';
 
 const SiteDataContext = createContext(null);
 const REFRESH_INTERVAL_MS = 15_000;
@@ -26,10 +26,8 @@ function createBrandLogosMap(brands, catalogItems) {
   return brandLogosMap;
 }
 
-const STATIC_BRAND_LOGOS_MAP = createBrandLogosMap(brandLogos, []);
-
 const EMPTY_SITE_DATA = {
-  brands: brandLogos,
+  brands: [],
   featuredBrands: [],
   branches: [],
   testimonials: [],
@@ -40,7 +38,7 @@ const EMPTY_SITE_DATA = {
   catalogBrands: [],
   catalogLoading: false,
   catalogError: null,
-  brandLogosMap: STATIC_BRAND_LOGOS_MAP,
+  brandLogosMap: {},
   loading: false,
 };
 
@@ -84,7 +82,7 @@ export function SiteDataProvider({ children, initialData }) {
             ...siteData,
             brands: Array.isArray(siteData.brands)
               ? siteData.brands
-              : previous.brands,
+              : [],
             featuredBrands: Array.isArray(siteData.featuredBrands)
               ? siteData.featuredBrands
               : previous.featuredBrands,
@@ -113,7 +111,7 @@ export function SiteDataProvider({ children, initialData }) {
                 catalogBrands: filters?.brands || [],
                 catalogLoading: false,
                 catalogError: null,
-                brandLogosMap: createBrandLogosMap(brandLogos, safeCatalog),
+                brandLogosMap: createBrandLogosMap(previous.brands, safeCatalog),
               }));
             })
             .catch((error) => {

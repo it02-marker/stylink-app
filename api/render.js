@@ -1,7 +1,6 @@
 import { metric } from '@vercel/functions';
 import { readFile } from 'node:fs/promises';
 import { render } from '../dist/server/entry-server.js';
-import { brandLogos } from '../src/data/siteContent.js';
 
 const API_BASE_URL = process.env.SITE_API_URL || 'https://stylink-api-n2gn.onrender.com/api';
 const PAGE_DATA_PATHS = {
@@ -19,10 +18,12 @@ const PAGE_DATA_PATHS = {
   },
 };
 
-function createBrandLogosMap(catalogItems) {
-  const brandLogosMap = Object.fromEntries(
-    brandLogos.map(({ name, logoUrl }) => [name, logoUrl])
-  );
+function createBrandLogosMap(brands, catalogItems) {
+  const brandLogosMap = {};
+  for (const brand of brands) {
+    if (brand.code && brand.logoUrl) brandLogosMap[brand.code] = brand.logoUrl;
+    if (brand.name && brand.logoUrl) brandLogosMap[brand.name] = brand.logoUrl;
+  }
   for (const item of catalogItems) {
     if (item.brand && item.brandDetails?.logoUrl) {
       brandLogosMap[item.brand] = item.brandDetails.logoUrl;
@@ -56,14 +57,16 @@ async function fetchPageData(urlPath) {
   const data = Object.fromEntries(values);
   const catalogFilters = data.catalogFilters || {};
   const catalogItems = Array.isArray(data.catalogItems) ? data.catalogItems : [];
+  const brands = Array.isArray(data.brands) ? data.brands : [];
 
   return {
     ...data,
+    brands,
     branches: Array.isArray(data.branches) ? data.branches : [],
     catalogItems,
     catalogCategories: catalogFilters.categories || [],
     catalogBrands: catalogFilters.brands || [],
-    brandLogosMap: createBrandLogosMap(catalogItems),
+    brandLogosMap: createBrandLogosMap(brands, catalogItems),
     catalogLoading: false,
     catalogError: null,
     loading: false,
