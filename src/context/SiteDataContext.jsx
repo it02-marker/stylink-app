@@ -29,6 +29,7 @@ function createBrandLogosMap(brands, catalogItems) {
 const STATIC_BRAND_LOGOS_MAP = createBrandLogosMap(brandLogos, []);
 
 const EMPTY_SITE_DATA = {
+  brands: brandLogos,
   featuredBrands: [],
   branches: [],
   testimonials: [],
@@ -59,6 +60,7 @@ export function SiteDataProvider({ children, initialData }) {
 
     async function loadSiteData() {
       const sitePaths = {
+        brands: '/api/brands',
         branches: '/api/branches',
         ...(isHomePage
           ? {
@@ -80,6 +82,9 @@ export function SiteDataProvider({ children, initialData }) {
           setData((previous) => ({
             ...previous,
             ...siteData,
+            brands: Array.isArray(siteData.brands)
+              ? siteData.brands
+              : previous.brands,
             featuredBrands: Array.isArray(siteData.featuredBrands)
               ? siteData.featuredBrands
               : previous.featuredBrands,

@@ -5,7 +5,10 @@ import { brandLogos } from '../src/data/siteContent.js';
 
 const API_BASE_URL = process.env.SITE_API_URL || 'https://stylink-api-n2gn.onrender.com/api';
 const PAGE_DATA_PATHS = {
-  common: { branches: '/branches' },
+  common: {
+    brands: '/brands',
+    branches: '/branches',
+  },
   home: {
     featuredBrands: '/featured-brands',
     testimonials: '/testimonials',

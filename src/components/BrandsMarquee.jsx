@@ -1,8 +1,13 @@
 import React from 'react';
-import { brandLogos } from '../data/siteContent';
+import { useSiteData } from '../context/SiteDataContext';
+
 export default function BrandsMarquee() {
-  // Triple the logos to guarantee seamless infinite scrolling on all display sizes
-  const repeatedLogos = [...brandLogos, ...brandLogos, ...brandLogos, ...brandLogos];
+  const { brands } = useSiteData();
+
+  // Two copies keep the loop seamless without crowding the marquee with repeats.
+  const repeatedLogos = [...brands, ...brands];
+
+  if (brands.length === 0) return null;
 
   return (
     <section id="brands-marquee" className="py-6 sm:py-8 md:py-10 bg-white border-b border-brand-border overflow-hidden marquee-container">
@@ -20,7 +25,7 @@ export default function BrandsMarquee() {
               <img
                 key={`${brand.name}-${idx}`}
                 src={brand.logoUrl}
-                alt=""
+                alt={brand.alt || `${brand.name} parts`}
                 className="h-10 sm:h-12 md:h-16 lg:h-20 w-auto object-contain grayscale hover:grayscale-0 opacity-75 hover:opacity-100 transition-all duration-300"
               />
             ))}
