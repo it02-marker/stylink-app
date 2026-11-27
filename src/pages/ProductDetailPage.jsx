@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useSiteData } from '../context/SiteDataContext';
+import { buildWhatsAppLink } from '../utils/contactLinks';
 export default function ProductDetailPage() {
   const { catalogItems, brandLogosMap, contactInfo, loading } = useSiteData();
 
@@ -107,12 +108,11 @@ export default function ProductDetailPage() {
     }
   };
 
-  const baseUrl = contactInfo?.whatsappUrl || 'https://wa.me/';
   const whatsappMsg = `Hi Stylink Truck Parts, I am inquiring about the ${product.brand || ''} ${product.name || ''} (OEM: ${product.oemNumber || 'N/A'}). Please confirm availability and pricing.`;
-  const whatsappLink = `${baseUrl}?text=${encodeURIComponent(whatsappMsg)}`;
+  const whatsappLink = buildWhatsAppLink(contactInfo?.whatsappUrl, whatsappMsg);
   const getRelatedWhatsAppLink = (item) => {
     const message = `Hello, I would like to check availability and price for: ${item.name} (${item.brand}, OEM: ${item.oemNumber}).`;
-    return `${baseUrl}?text=${encodeURIComponent(message)}`;
+    return buildWhatsAppLink(contactInfo?.whatsappUrl, message);
   };
 
   if (loading) return <div className="py-32 text-center text-gray-600">Loading part details...</div>;
@@ -259,7 +259,7 @@ export default function ProductDetailPage() {
 
               {/* Call-To-Action Inquiries */}
               <div className="pt-4 flex flex-col sm:flex-row gap-3">
-                <a
+                {whatsappLink && <a
                   href={whatsappLink}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -267,7 +267,7 @@ export default function ProductDetailPage() {
                 >
                   <i className="fa-brands fa-whatsapp text-lg"></i>
                   <span>Enquire Pricing on WhatsApp</span>
-                </a>
+                </a>}
                 {contactInfo?.primaryTel && (
                   <a
                     href={contactInfo.primaryTel}
@@ -371,7 +371,7 @@ export default function ProductDetailPage() {
                         event.stopPropagation();
                       }}
                     >
-                      <a
+                      {contactInfo?.whatsappUrl && <a
                         href={getRelatedWhatsAppLink(item)}
                         target="_blank"
                         rel="noopener noreferrer"
@@ -381,7 +381,7 @@ export default function ProductDetailPage() {
                       >
                         <i className="fa-brands fa-whatsapp text-sm"></i>
                         <span>WhatsApp</span>
-                      </a>
+                      </a>}
                       {contactInfo?.primaryTel && (
                         <a
                           href={contactInfo.primaryTel}

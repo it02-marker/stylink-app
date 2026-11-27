@@ -6,6 +6,7 @@ import Category from '../models/Category.js';
 import Branch from '../models/Branch.js';
 import CatalogItem from '../models/CatalogItem.js';
 import Testimonial from '../models/Testimonial.js';
+import SiteSettings from '../models/SiteSettings.js';
 
 import { branchesData } from './data/branches.js';
 import { productsData } from './data/products.js';
@@ -16,7 +17,7 @@ import {
   catalogItems,
 } from './data/catalog.js';
 import { testimonialsData } from './data/testimonials.js';
-import { brandLogos } from '../../src/data/siteContent.js';
+import { initialSiteSettings } from './data/siteSettings.js';
 
 dotenv.config({ path: './server/.env' });
 
@@ -35,6 +36,11 @@ async function seed() {
       CatalogItem.deleteMany({}),
       Testimonial.deleteMany({}),
     ]);
+    await SiteSettings.findOneAndUpdate(
+      { key: 'global' },
+      { $setOnInsert: initialSiteSettings },
+      { upsert: true, runValidators: true, setDefaultsOnInsert: true }
+    );
 
     // 1. Seed Branches
     const branchDocs = await Branch.insertMany(
@@ -59,37 +65,21 @@ async function seed() {
 
     // 2. Seed Unified Brands (merging brands.js, products.js, and catalogBrands)
     const brandMap = new Map();
-    const codeAliases = {
-      'Mitsubishi Fuso': 'FUSO',
-    };
-
-    for (const b of brandLogos) {
-      const code = (codeAliases[b.name] || b.name).toUpperCase();
+    const seedBrandCodes = new Set([
+      ...catalogBrands.filter((code) => code !== 'All Brands'),
+      ...Object.keys(brandLogosMap),
+    ]);
+    for (const code of seedBrandCodes) {
       brandMap.set(code, {
         slug: toSlug(code),
         code,
-        name: b.name,
-        alt: b.alt,
-        logoUrl: b.logoUrl,
-        showInMarquee: true,
+        name: code,
+        alt: `${code} Parts`,
+        logoUrl: brandLogosMap[code] || '',
+        showInMarquee: Boolean(brandLogosMap[code]),
         showInCatalog: catalogBrands.includes(code),
         featuredCard: { isFeatured: false },
       });
-    }
-
-    for (const code of catalogBrands.filter((c) => c !== 'All Brands')) {
-      if (!brandMap.has(code)) {
-        brandMap.set(code, {
-          slug: toSlug(code),
-          code,
-          name: code,
-          alt: `${code} Parts`,
-          logoUrl: brandLogosMap[code] || '',
-          showInMarquee: false,
-          showInCatalog: true,
-          featuredCard: { isFeatured: false },
-        });
-      }
     }
 
     productsData.forEach((p, idx) => {

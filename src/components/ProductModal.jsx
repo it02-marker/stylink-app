@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { useSiteData } from '../context/SiteDataContext';
+import { buildWhatsAppLink } from '../utils/contactLinks';
 export default function ProductModal({ item, onClose, contactInfo, onCopyOem, copiedId }) {
   const { brandLogosMap } = useSiteData();
 
@@ -17,9 +18,8 @@ export default function ProductModal({ item, onClose, contactInfo, onCopyOem, co
 
   if (!item) return null;
 
-  const baseUrl = contactInfo?.whatsappUrl || 'https://wa.me/';
   const whatsappMsg = `Hi Stylink Truck Parts, I am inquiring about the ${item.brand || ''} ${item.name || ''} (OEM: ${item.oemNumber || 'N/A'}). Is this part available?`;
-  const whatsappLink = `${baseUrl}?text=${encodeURIComponent(whatsappMsg)}`;
+  const whatsappLink = buildWhatsAppLink(contactInfo?.whatsappUrl, whatsappMsg);
 
   return (
     <div
@@ -132,7 +132,7 @@ export default function ProductModal({ item, onClose, contactInfo, onCopyOem, co
 
               {/* Action Buttons inside Quick Specs */}
               <div className="grid w-full grid-cols-1 gap-3 pt-1">
-                <a
+                {whatsappLink && <a
                   href={whatsappLink}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -140,7 +140,7 @@ export default function ProductModal({ item, onClose, contactInfo, onCopyOem, co
                 >
                   <i className="fa-brands fa-whatsapp text-base"></i>
                   <span>Ask about availability</span>
-                </a>
+                </a>}
                 {contactInfo?.primaryTel && (
                   <a
                     href={contactInfo.primaryTel}

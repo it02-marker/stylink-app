@@ -2,9 +2,8 @@ import React, { useState } from 'react';
 import OutletsHero from '../components/OutletsHero';
 import OutletsTeamGallery from '../components/OutletsTeamGallery';
 import { useSiteData } from '../context/SiteDataContext';
-import { contactInfo } from '../data/siteContent';
 export default function OutletsPage() {
-  const { branches } = useSiteData();
+  const { branches, contactInfo } = useSiteData();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submissionMessage, setSubmissionMessage] = useState(null);
 
@@ -173,7 +172,7 @@ export default function OutletsPage() {
                     <p className="mb-4 max-w-4xl text-sm leading-7 text-gray-600">
                       Not sure about the part number? Send a photo or description to our dedicated technical WhatsApp line.
                     </p>
-                    <a
+                    {contactInfo.whatsappUrl && <a
                       href={contactInfo.whatsappUrl}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -181,7 +180,7 @@ export default function OutletsPage() {
                     >
                       <i className="fa-brands fa-whatsapp" aria-hidden="true"></i>
                       <span>Open WhatsApp Support</span>
-                    </a>
+                    </a>}
                     </div>
                   </article>
                 </div>

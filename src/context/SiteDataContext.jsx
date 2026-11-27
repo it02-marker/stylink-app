@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { contactInfo, socialLinks } from '../data/siteContent';
 
 const SiteDataContext = createContext(null);
 const REFRESH_INTERVAL_MS = 15_000;
@@ -31,8 +30,8 @@ const EMPTY_SITE_DATA = {
   featuredBrands: [],
   branches: [],
   testimonials: [],
-  contactInfo,
-  socialLinks,
+  contactInfo: {},
+  socialLinks: [],
   catalogItems: [],
   catalogCategories: [],
   catalogBrands: [],
@@ -58,6 +57,7 @@ export function SiteDataProvider({ children, initialData }) {
 
     async function loadSiteData() {
       const sitePaths = {
+        siteSettings: '/api/site-settings',
         brands: '/api/brands',
         branches: '/api/branches',
         ...(isHomePage
@@ -77,9 +77,12 @@ export function SiteDataProvider({ children, initialData }) {
         .then((entries) => {
           if (!active) return;
           const siteData = Object.fromEntries(entries);
+          const settings = siteData.siteSettings || {};
           setData((previous) => ({
             ...previous,
             ...siteData,
+            contactInfo: settings.contactInfo || {},
+            socialLinks: Array.isArray(settings.socialLinks) ? settings.socialLinks : [],
             brands: Array.isArray(siteData.brands)
               ? siteData.brands
               : [],

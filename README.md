@@ -42,9 +42,9 @@ Built with **React 18**, **Vite**, and **Tailwind CSS**.
     │   ├── Footer.jsx           # Multi-branch directory, social links & legal
     │   └── WhatsAppButton.jsx   # Floating responsive WhatsApp CTA
     └── data/
-        ├── navigation.js        # Static navbar links, logo, and call number
+        ├── navigation.js        # Static navbar links and logo
         ├── heroContent.js       # Static hero copy and carousel images
-        └── siteContent.js       # About copy, benefits, brands, contacts, and socials
+        └── siteContent.js       # Static About copy and benefits
 ```
 
 ---
@@ -79,9 +79,9 @@ npm run preview
 
 Open `/admin` to sign in and manage all database data. Existing `/#/admin` links are redirected client-side. On first login, the configured `ADMIN_PASSWORD` environment variable is migrated into the database as a salted scrypt hash; after this initial setup, authentication uses the database credential and `ADMIN_PASSWORD` can be removed. Use the admin page's **Change admin password** form to update it; new passwords must be at least 12 characters. Password changes invalidate other active admin sessions. If `ADMIN_SESSION_SECRET` is omitted, the backend generates a temporary random secret for that process. Sessions signed with an auto-generated secret become invalid when the backend restarts, so configure a stable private secret for production. Admin sessions use an expiring, HttpOnly cookie, and admin changes require a same-origin request.
 
-The admin portal's **Manage all database data** section can create, edit, and permanently delete records in the database-backed collections: products, brands, categories, branches, testimonials, and customer inquiries. About Us copy, benefits, brand logos, contact and social links, hero headings, descriptions, breadcrumbs, background images, calls to action, carousel slides, and navbar details are static frontend content in `src/data/`. About and Outlets only read branch details from the backend; the Outlets message form submits inquiries to the backend.
+The admin portal's **Manage all database data** section can create and edit records in the database-backed collections: products, brands, categories, branches, testimonials, customer inquiries, and site contacts/social links. The singleton **Site contacts & social links** record controls the primary phone, WhatsApp URL, YouTube channel, and social links shown across the site. It is initialized in the database on first access if missing and cannot be deleted. About Us copy, benefits, hero headings, descriptions, breadcrumbs, background images, calls to action, carousel slides, and navbar details remain static frontend content in `src/data/`. About and Outlets read branch details from the backend; the Outlets message form submits inquiries to the backend.
 
-To remove existing database records for content now maintained in the frontend, configure `MONGODB_URI` in `server/.env` and run `npm run cleanup:static-content`. This deletes records from the `slides`, `heroSections`, `features`, and `company` collections.
+To remove database collections for content now maintained in the frontend, configure `MONGODB_URI` in `server/.env` and run `npm run cleanup:static-content`. This permanently drops the `slides`, `heroSections`, `features`, and `company` collections and their indexes.
 
 ## Deploy on Vercel
 

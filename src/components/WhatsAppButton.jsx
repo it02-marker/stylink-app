@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { contactInfo } from '../data/siteContent';
+import { useSiteData } from '../context/SiteDataContext';
 
 const VIEWPORT_PADDING = 8;
 const DRAG_THRESHOLD = 5;
@@ -24,6 +24,7 @@ function snapToNearestEdge(left, top, width, height) {
 }
 
 export default function WhatsAppButton() {
+  const { contactInfo } = useSiteData();
   const buttonRef = useRef(null);
   const dragRef = useRef(null);
   const suppressClickRef = useRef(false);
@@ -59,6 +60,8 @@ export default function WhatsAppButton() {
     window.addEventListener('resize', keepInViewport);
     return () => window.removeEventListener('resize', keepInViewport);
   }, [position]);
+
+  if (!contactInfo.whatsappUrl) return null;
 
   function handlePointerDown(event) {
     if (event.button !== 0) return;

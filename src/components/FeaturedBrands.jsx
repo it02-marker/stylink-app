@@ -233,12 +233,12 @@ export default function FeaturedBrands() {
           >
             Explore Full Catalog
           </Link>
-          <a
+          {contactInfo.primaryTel && <a
             href={contactInfo.primaryTel}
             className="px-6 py-3 border border-brand-navy text-brand-navy text-sm font-bold uppercase tracking-wider hover:bg-brand-navy hover:text-white transition whitespace-nowrap"
           >
             Enquire Stock
-          </a>
+          </a>}
         </div>
 
         <div className="mt-8 py-2 text-center">

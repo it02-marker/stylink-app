@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
 import { navLinks, navbarContent } from '../data/navigation';
+import { useSiteData } from '../context/SiteDataContext';
 export default function Header() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const location = useLocation();
   const navigate = useNavigate();
+  const { contactInfo } = useSiteData();
 
   useEffect(() => {
     setSearchTerm(new URLSearchParams(location.search).get('search') || '');
@@ -91,12 +93,12 @@ export default function Header() {
                 </NavLink>
               );
             })}
-            <a
-              href={navbarContent.primaryTel}
+            {contactInfo.primaryTel && <a
+              href={contactInfo.primaryTel}
               className="px-4 xl:px-6 py-2.5 bg-brand-orange text-white text-xs xl:text-sm font-bold uppercase tracking-wider hover:bg-orange-700 transition shadow-sm"
             >
               Call Now
-            </a>
+            </a>}
             {renderSearchForm('navbar-search-desktop', 'w-48 xl:w-56')}
           </nav>
 
@@ -154,13 +156,13 @@ export default function Header() {
               </NavLink>
             );
           })}
-          <a
-            href={navbarContent.primaryTel}
+          {contactInfo.primaryTel && <a
+            href={contactInfo.primaryTel}
             onClick={closeMobileMenu}
             className="inline-block mt-2 px-6 py-2.5 bg-brand-orange text-white text-xs sm:text-sm font-bold uppercase tracking-wider text-center hover:bg-orange-700 transition"
           >
             Call Now
-          </a>
+          </a>}
         </nav>
       </>
     </header>

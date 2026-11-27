@@ -3,7 +3,9 @@ import Brand from "../models/Brand.js";
 import CatalogItem from "../models/CatalogItem.js";
 import Category from "../models/Category.js";
 import Inquiry from "../models/Inquiry.js";
+import SiteSettings from "../models/SiteSettings.js";
 import Testimonial from "../models/Testimonial.js";
+import { initialSiteSettings } from "../seed/data/siteSettings.js";
 
 const RESOURCES = {
   products: { label: "Products", model: CatalogItem },
@@ -12,6 +14,7 @@ const RESOURCES = {
   branches: { label: "Branches", model: Branch },
   testimonials: { label: "Testimonials", model: Testimonial },
   inquiries: { label: "Customer inquiries", model: Inquiry },
+  siteSettings: { label: "Site contacts & social links", model: SiteSettings },
 };
 const REFERENCE_MODELS = {
   Brand,
@@ -246,6 +249,13 @@ export async function listAdminResources(_req, res) {
 export async function listAdminRecords(req, res) {
   try {
     const { model } = getResource(req.params.resource);
+    if (req.params.resource === "siteSettings") {
+      await SiteSettings.findOneAndUpdate(
+        { key: "global" },
+        { $setOnInsert: initialSiteSettings },
+        { upsert: true, runValidators: true, setDefaultsOnInsert: true },
+      );
+    }
     const requestedPage = Number.parseInt(req.query.page, 10);
     const total = await model.countDocuments();
     const maxPage = Math.max(1, Math.ceil(total / LIST_PAGE_SIZE));
@@ -333,6 +343,9 @@ export async function updateAdminRecord(req, res) {
 
 export async function deleteAdminRecord(req, res) {
   try {
+    if (req.params.resource === "siteSettings") {
+      return res.status(400).json({ error: "Site settings cannot be deleted" });
+    }
     const { model } = getResource(req.params.resource);
     const document = await model.findByIdAndDelete(req.params.id);
     if (!document) return res.status(404).json({ error: "Record not found" });
@@ -344,6 +357,9 @@ export async function deleteAdminRecord(req, res) {
 
 export async function deleteAdminRecords(req, res) {
   try {
+    if (req.params.resource === "siteSettings") {
+      return res.status(400).json({ error: "Site settings cannot be deleted" });
+    }
     const { model } = getResource(req.params.resource);
     const ids = req.body?.ids;
     if (

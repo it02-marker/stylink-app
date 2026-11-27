@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import AdminDataManager from './AdminDataManager';
 
 async function readJson(response) {
@@ -166,7 +167,7 @@ export default function AdminPage() {
           <button type="submit" className="w-full bg-orange-600 px-4 py-3 font-semibold text-white hover:bg-orange-700">
             Sign in
           </button>
-          <a href="#/" className="block text-center text-sm text-slate-600 hover:text-orange-700">Back to storefront</a>
+          <Link to="/" className="block text-center text-sm text-slate-600 hover:text-orange-700">Back to storefront</Link>
         </form>
       </main>
     );
@@ -181,7 +182,7 @@ export default function AdminPage() {
             <h1 className="mt-1 text-3xl font-bold">Manage all database data</h1>
           </div>
           <div className="flex gap-4">
-            <a href="#/" className="px-4 py-2 text-sm font-semibold text-slate-700 hover:text-orange-700">View storefront</a>
+            <Link to="/" className="px-4 py-2 text-sm font-semibold text-slate-700 hover:text-orange-700">View storefront</Link>
             <button type="button" onClick={handleLogout} className="bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700">
               Sign out
             </button>

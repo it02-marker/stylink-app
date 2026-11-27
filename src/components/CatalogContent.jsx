@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import ProductModal from './ProductModal';
 
 import { useSiteData } from '../context/SiteDataContext';
+import { buildWhatsAppLink } from '../utils/contactLinks';
 
 const DESKTOP_ITEMS_PER_PAGE = 12;
 const MOBILE_ITEMS_PER_PAGE = 8;
@@ -231,11 +232,8 @@ export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
   };
 
   const getWhatsAppLink = (item) => {
-    const message = encodeURIComponent(
-      `Hello, I would like to check availability and price for: ${item.name} (${item.brand}, OEM: ${item.oemNumber}).`
-    );
-    const baseUrl = contactInfo?.whatsappUrl || 'https://wa.me/';
-    return baseUrl.includes('?') ? `${baseUrl}&text=${message}` : `${baseUrl}?text=${message}`;
+    const message = `Hello, I would like to check availability and price for: ${item.name} (${item.brand}, OEM: ${item.oemNumber}).`;
+    return buildWhatsAppLink(contactInfo?.whatsappUrl, message);
   };
 
   const renderSidebarFilters = () => (
@@ -629,7 +627,7 @@ export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
                           e.stopPropagation();
                         }}
                       >
-                        <a
+                        {contactInfo?.whatsappUrl && <a
                           href={getWhatsAppLink(item)}
                           target="_blank"
                           rel="noopener noreferrer"
@@ -639,7 +637,7 @@ export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
                         >
                           <i className="fa-brands fa-whatsapp text-sm"></i>
                           <span>WhatsApp</span>
-                        </a>
+                        </a>}
                         {contactInfo?.primaryTel && (
                           <a
                             href={contactInfo.primaryTel}

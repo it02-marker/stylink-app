@@ -1,9 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useSiteData } from '../context/SiteDataContext';
-import { contactInfo, socialLinks } from '../data/siteContent';
 export default function Footer() {
-  const { branches: branchesData } = useSiteData();
+  const { branches: branchesData, contactInfo, socialLinks } = useSiteData();
 
   const currentYear = new Date().getFullYear();
 
@@ -12,7 +11,7 @@ export default function Footer() {
       {/* Background Image (Hero-style positioning) */}
       <div
         className="absolute inset-0 bg-cover bg-center z-0"
-        style={{ backgroundImage: `url('${contactInfo.footerBgUrl}')` }}
+        style={{ backgroundImage: "url('/images/stylink-exterior.png')" }}
       />
 
       <div className="subtle-backdrop-blur absolute inset-0 z-0" />
@@ -30,7 +29,7 @@ export default function Footer() {
               className="flex items-center gap-3 text-xl font-black tracking-tighter text-white uppercase mb-6"
             >
               <img
-                src={contactInfo.logoUrl}
+                src="/favicon.png"
                 alt=""
                 className="h-10 w-auto object-contain bg-white/10 p-1 border border-white/20"
               />
@@ -41,14 +40,14 @@ export default function Footer() {
             <p className="text-sm leading-relaxed mb-6 text-gray-300">
               Leading the supply of heavy-duty auto components in Zimbabwe. Helping you not to stop.
             </p>
-            <a
+            {contactInfo.youtubeUrl && <a
               href={contactInfo.youtubeUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 text-white hover:text-brand-orange transition text-sm uppercase font-bold tracking-wide mb-6"
             >
               <i className="fa-brands fa-youtube text-lg text-brand-orange"></i> YouTube Channel
-            </a>
+            </a>}
 
             {/* Social Media Handles */}
             <div className="pt-2">

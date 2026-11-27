@@ -9,6 +9,7 @@ async function readJson(response) {
 
 function recordLabel(record) {
   return record.name
+    || (record.key === 'global' ? 'Site contacts & social links' : '')
     || record.label
     || record.title
     || record.author
@@ -323,9 +324,11 @@ export default function AdminDataManager() {
               ))}
             </select>
           </label>
-          <button type="button" onClick={startNewRecord} disabled={!resourceKey} className="bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-50">
-            New record
-          </button>
+          {resourceKey !== 'siteSettings' && (
+            <button type="button" onClick={startNewRecord} disabled={!resourceKey} className="bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-50">
+              New record
+            </button>
+          )}
           <button type="button" onClick={loadRecords} disabled={loading || !resourceKey} className="border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">
             Refresh
           </button>
@@ -339,16 +342,16 @@ export default function AdminDataManager() {
         <section className="bg-white p-3 shadow-sm sm:p-4">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h3 className="font-bold">{selectedResource?.label || 'Records'} <span className="font-normal text-slate-500">({total})</span></h3>
-            <button
+            {resourceKey !== 'siteSettings' && <button
               type="button"
               onClick={() => deleteRecords(selectedIds)}
               disabled={!selectedIds.length || loading}
               className="bg-red-600 px-3 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-40"
             >
               Delete selected{selectedIds.length ? ` (${selectedIds.length})` : ''}
-            </button>
+            </button>}
           </div>
-          {visibleRecords.length > 0 && (
+          {resourceKey !== 'siteSettings' && visibleRecords.length > 0 && (
             <label className="mb-2 flex items-center gap-2 border-b border-slate-200 pb-3 text-sm text-slate-600">
               <input
                 type="checkbox"
@@ -377,17 +380,17 @@ export default function AdminDataManager() {
                     selectedId === record._id ? 'border-orange-500 bg-orange-50' : 'border-slate-200'
                   }`}
                 >
-                  <input
+                  {resourceKey !== 'siteSettings' && <input
                     type="checkbox"
                     aria-label={`Select ${recordLabel(record)}`}
                     checked={selectedIds.includes(record._id)}
                     onChange={() => toggleRecordSelection(record._id)}
                     className="h-4 w-4 shrink-0 accent-orange-600"
-                  />
+                  />}
                   <button type="button" onClick={() => selectRecord(record)} className="min-w-0 flex-1 text-left hover:text-orange-700">
                     <span className="block truncate text-sm font-semibold">{recordLabel(record)}</span>
                   </button>
-                  <button
+                  {resourceKey !== 'siteSettings' && <button
                     type="button"
                     onClick={() => deleteRecords([record._id])}
                     aria-label={`Delete ${recordLabel(record)}`}
@@ -395,7 +398,7 @@ export default function AdminDataManager() {
                     className="shrink-0 p-2 text-red-700 opacity-0 transition-opacity hover:bg-red-50 group-hover:opacity-100 focus-visible:opacity-100"
                   >
                     <i className="fa-solid fa-trash" aria-hidden="true" />
-                  </button>
+                  </button>}
                 </article>
               ))}
               {visibleRecords.length === 0 && <p className="py-8 text-center text-sm text-slate-500">No records on this page match.</p>}
@@ -445,7 +448,7 @@ export default function AdminDataManager() {
                   {advancedMode ? 'Use form' : 'Advanced JSON'}
                 </button>
               )}
-              {selectedId && (
+              {selectedId && resourceKey !== 'siteSettings' && (
                 <button type="button" onClick={() => deleteRecords([selectedId])} className="border border-red-300 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50">
                   Delete
                 </button>

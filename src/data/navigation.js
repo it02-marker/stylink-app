@@ -7,5 +7,4 @@ export const navLinks = [
 
 export const navbarContent = {
   logoUrl: '/favicon.png',
-  primaryTel: 'tel:0772273000',
 };

@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 const API_BASE_URL = process.env.SITE_API_URL || 'https://stylink-api-n2gn.onrender.com/api';
 const PAGE_DATA_PATHS = {
   common: {
+    siteSettings: '/site-settings',
     brands: '/brands',
     branches: '/branches',
   },
@@ -57,9 +58,12 @@ async function fetchPageData(urlPath) {
   const catalogFilters = data.catalogFilters || {};
   const catalogItems = Array.isArray(data.catalogItems) ? data.catalogItems : [];
   const brands = Array.isArray(data.brands) ? data.brands : [];
+  const siteSettings = data.siteSettings || {};
 
   return {
     ...data,
+    contactInfo: siteSettings.contactInfo || {},
+    socialLinks: Array.isArray(siteSettings.socialLinks) ? siteSettings.socialLinks : [],
     brands,
     branches: Array.isArray(data.branches) ? data.branches : [],
     catalogItems,
