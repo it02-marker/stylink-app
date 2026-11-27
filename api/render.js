@@ -1,6 +1,5 @@
 import { metric } from '@vercel/functions';
 import { readFile } from 'node:fs/promises';
-import { render } from '../dist/server/entry-server.js';
 
 const API_BASE_URL = process.env.SITE_API_URL || 'https://stylink-api-n2gn.onrender.com/api';
 const PAGE_DATA_PATHS = {
@@ -135,7 +134,6 @@ function escapeHtml(value) {
 
 async function createHtml(path, data, host, location = path) {
   const template = await readFile(new URL('../dist/client/index.html', import.meta.url), 'utf8');
-  const markup = render(location, data);
   const metadata = getMetadata(path, data);
   const origin = `https://${host}`;
   const headTags = [
@@ -152,7 +150,7 @@ async function createHtml(path, data, host, location = path) {
       /<meta name="description" content="[^"]*"\s*\/>/,
       `<meta name="description" content="${escapeHtml(metadata.description)}" />\n    ${headTags}`
     )
-    .replace('<div id="root"></div>', `<div id="root">${markup}</div>`)
+    .replace('<div id="root"></div>', '<div id="root"></div>')
     .replace('</body>', `<script>window.__SITE_DATA__=${safeData};</script>\n  </body>`);
 }
 
