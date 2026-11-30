@@ -4,8 +4,9 @@ import { useLocation } from 'react-router-dom';
 const SiteDataContext = createContext(null);
 const REFRESH_INTERVAL_MS = 15_000;
 
-async function fetchJson(path, signal) {
+async function fetchJson(path, signal, { allowNotFound = false } = {}) {
   const response = await fetch(path, { cache: 'no-store', signal });
+  if (allowNotFound && response.status === 404) return null;
   if (!response.ok) {
     throw new Error(`Request to ${path} failed with status ${response.status}`);
   }
@@ -52,6 +53,7 @@ export function SiteDataProvider({ children, initialData }) {
     const controller = new AbortController();
     let active = true;
     let refreshTimer;
+    let warnedAboutMissingSettings = false;
     const isHomePage = pathname === '/';
     const isCatalogPage = pathname === '/catalog' || pathname.startsWith('/catalog/');
 
@@ -68,21 +70,34 @@ export function SiteDataProvider({ children, initialData }) {
           : {}),
       };
       const siteRequest = Promise.all(
-        Object.entries(sitePaths).map(async ([key, path]) => [
-          key,
-          await fetchJson(path, controller.signal),
-        ])
+        Object.entries(sitePaths).map(async ([key, path]) => {
+          const value = await fetchJson(path, controller.signal, {
+            allowNotFound: key === 'siteSettings',
+          });
+          if (key === 'siteSettings' && value === null && !warnedAboutMissingSettings) {
+            warnedAboutMissingSettings = true;
+            console.warn('Site settings endpoint returned 404; loading other site content without dynamic settings.');
+          }
+          return [key, value];
+        })
       );
       const siteTask = siteRequest
         .then((entries) => {
           if (!active) return;
           const siteData = Object.fromEntries(entries);
+          const hasSiteSettings = siteData.siteSettings !== null;
           const settings = siteData.siteSettings || {};
           setData((previous) => ({
             ...previous,
             ...siteData,
-            contactInfo: settings.contactInfo || {},
-            socialLinks: Array.isArray(settings.socialLinks) ? settings.socialLinks : [],
+            contactInfo: hasSiteSettings
+              ? settings.contactInfo || {}
+              : previous.contactInfo,
+            socialLinks: hasSiteSettings
+              ? Array.isArray(settings.socialLinks)
+                ? settings.socialLinks
+                : []
+              : previous.socialLinks,
             brands: Array.isArray(siteData.brands)
               ? siteData.brands
               : [],

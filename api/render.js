@@ -43,11 +43,17 @@ async function fetchPageData(urlPath) {
       : null;
   Object.assign(requestedData, pageType ? PAGE_DATA_PATHS[pageType] : {});
   const entries = Object.entries(requestedData);
+  let siteSettingsUnavailable = false;
   const values = await Promise.all(
     entries.map(async ([key, path]) => {
       const response = await fetch(`${API_BASE_URL}${path}`, {
         signal: AbortSignal.timeout(10_000),
       });
+      if (key === 'siteSettings' && response.status === 404) {
+        siteSettingsUnavailable = true;
+        console.warn('Site settings endpoint returned 404; rendering without dynamic site settings.');
+        return [key, {}];
+      }
       if (!response.ok) {
         throw new Error(`SSR data request to ${path} failed with status ${response.status}`);
       }
@@ -61,6 +67,7 @@ async function fetchPageData(urlPath) {
   const siteSettings = data.siteSettings || {};
 
   return {
+    siteSettingsUnavailable,
     ...data,
     contactInfo: siteSettings.contactInfo || {},
     socialLinks: Array.isArray(siteSettings.socialLinks) ? siteSettings.socialLinks : [],
@@ -183,8 +190,12 @@ export default async function handler(req, res) {
     const dataStartedAt = performance.now();
     let data;
     try {
-      data = await fetchPageData(pathname);
-      metric('site.ssr.data_fetch', 1, { outcome: 'success' });
+      const pageData = await fetchPageData(pathname);
+      const { siteSettingsUnavailable, ...renderData } = pageData;
+      data = renderData;
+      metric('site.ssr.data_fetch', 1, {
+        outcome: siteSettingsUnavailable ? 'partial' : 'success',
+      });
     } catch (error) {
       metric('site.ssr.data_fetch', 1, { outcome: 'error' });
       throw error;
