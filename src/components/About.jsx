@@ -71,7 +71,7 @@ export default function About() {
       title: 'A dependable source for critical components',
       description:
         'We maintain a broad selection of heavy-duty Japanese truck spares, replacement components, and workshop supplies for everyday maintenance, urgent repairs, and fleet support.',
-      image: '/images/outlets-team-shop-01.jpg',
+      image: '/images/Harare/outlet-storefront-04.jpg',
       imageAlt: 'Stylink staff working in the parts showroom',
     },
   ];
