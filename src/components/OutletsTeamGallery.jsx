@@ -8,10 +8,6 @@ const branchTeams = [
       "Meet our Harare branch team, ready to assist with heavy-duty commercial truck parts, counter inquiries, and fast order turnaround to keep your fleet moving.",
     images: [
       {
-        src: "/images/Harare/outlet-storefront-04.jpg",
-        alt: "Stylink Truck Parts Harare storefront and entrance",
-      },
-      {
         src: "/images/Harare/outlet-storefront-05.jpg",
         alt: "View into the Stylink Truck Parts Harare outlet",
       },
