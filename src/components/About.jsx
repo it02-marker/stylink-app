@@ -58,7 +58,7 @@ export default function About() {
       title: 'Close to the operators who keep Zimbabwe moving',
       description:
         'Our outlets in Harare and Bulawayo give workshops, fleet operators, and transport businesses direct access to parts advice and practical counter service close to where they operate.',
-      image: '/images/stylink-team-counter.png',
+      image: '/images/team-service-counter-01.jpg',
       imageAlt: 'Stylink team providing service at the customer counter',
     },
     {
