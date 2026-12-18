@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useSiteData } from '../context/SiteDataContext';
 import { buildWhatsAppLink } from '../utils/contactLinks';
+import { DEFAULT_PRODUCT_IMAGE } from '../data/productAssets';
 export default function ProductDetailPage() {
   const { catalogItems, brandLogosMap, contactInfo, loading } = useSiteData();
 
@@ -168,7 +169,7 @@ export default function ProductDetailPage() {
                   </div>
                 )}
                 <img
-                  src={product.image}
+                  src={product.image || DEFAULT_PRODUCT_IMAGE}
                   alt={product.name}
                   className="max-h-[320px] sm:max-h-[400px] w-auto max-w-full object-contain transition-transform duration-500 group-hover:scale-105"
                 />
@@ -329,14 +330,12 @@ export default function ProductDetailPage() {
                         )}
                       </div>
                     )}
-                    {item.image && (
-                      <img
-                        src={item.image}
-                        alt={item.name}
-                        loading="lazy"
-                        className="h-full w-full object-contain"
-                      />
-                    )}
+                    <img
+                      src={item.image || DEFAULT_PRODUCT_IMAGE}
+                      alt={item.name}
+                      loading="lazy"
+                      className="h-full w-full object-contain"
+                    />
                   </div>
                   <div className="flex flex-col items-center gap-[clamp(0.5rem,3cqw,0.875rem)] pt-4">
                     <h4 className="w-full whitespace-normal break-words text-sm font-bold uppercase leading-snug text-brand-navy transition group-hover:text-brand-orange sm:text-base">

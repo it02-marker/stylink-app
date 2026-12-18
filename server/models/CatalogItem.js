@@ -27,7 +27,14 @@ const catalogItemSchema = new mongoose.Schema(
       statusLabel: { type: String, required: true },
       availableBranches: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Branch' }],
     },
-    image: { type: String, trim: true, default: '' },
+    image: {
+      type: String,
+      trim: true,
+      default: '/images/product-default.svg',
+      set: (value) => typeof value === 'string' && !value.trim()
+        ? '/images/product-default.svg'
+        : value,
+    },
     images: { type: [{ type: String, trim: true }], default: [] },
     description: { type: String, required: true },
   },

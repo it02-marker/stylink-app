@@ -5,6 +5,7 @@ import CatalogItem from '../models/CatalogItem.js';
 import Category from '../models/Category.js';
 
 const MAX_PRODUCTS_PER_PAGE = 100;
+const DEFAULT_PRODUCT_IMAGE = '/images/product-default.svg';
 
 function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -22,8 +23,10 @@ function serializeProduct(item) {
     oemNumbers: item.oemNumbers,
     compatibility: item.compatibility,
     stock: item.stock,
-    image: item.image || item.images?.[0] || '',
-    images: item.images?.length ? item.images : item.image ? [item.image] : [],
+    image: item.image || item.images?.find(Boolean) || DEFAULT_PRODUCT_IMAGE,
+    images: item.images?.filter(Boolean).length
+      ? item.images.filter(Boolean)
+      : [item.image || DEFAULT_PRODUCT_IMAGE],
     description: item.description,
     createdAt: item.createdAt,
   };

@@ -4,6 +4,7 @@ import ProductModal from './ProductModal';
 
 import { useSiteData } from '../context/SiteDataContext';
 import { buildWhatsAppLink } from '../utils/contactLinks';
+import { DEFAULT_PRODUCT_IMAGE } from '../data/productAssets';
 
 const DESKTOP_ITEMS_PER_PAGE = 15;
 const MOBILE_ITEMS_PER_PAGE = 8;
@@ -583,14 +584,12 @@ export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
                           )}
                         </div>
                       )}
-                      {item.image && (
-                        <img
-                          src={item.image}
-                          alt={item.name}
-                          loading="lazy"
-                          className="h-full w-full object-contain"
-                        />
-                      )}
+                      <img
+                        src={item.image || DEFAULT_PRODUCT_IMAGE}
+                        alt={item.name}
+                        loading="lazy"
+                        className="h-full w-full object-contain"
+                      />
                     </div>
                     <div className="flex flex-col items-center gap-[clamp(0.5rem,3cqw,0.875rem)] pt-4">
                       <h3

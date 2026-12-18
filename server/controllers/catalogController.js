@@ -2,6 +2,8 @@ import Brand from '../models/Brand.js';
 import Category from '../models/Category.js';
 import CatalogItem from '../models/CatalogItem.js';
 
+const DEFAULT_PRODUCT_IMAGE = '/images/product-default.svg';
+
 // Returns featured brand cards for the homepage.
 export async function getFeaturedBrands(req, res) {
   try {
@@ -59,8 +61,10 @@ export async function getCatalogItems(req, res) {
       compatibility: item.compatibility,
       availability: item.stock.statusLabel,
       stock: item.stock,
-      image: item.image || item.images?.[0] || '',
-      images: item.images?.length ? item.images : item.image ? [item.image] : [],
+      image: item.image || item.images?.find(Boolean) || DEFAULT_PRODUCT_IMAGE,
+      images: item.images?.filter(Boolean).length
+        ? item.images.filter(Boolean)
+        : [item.image || DEFAULT_PRODUCT_IMAGE],
       description: item.description,
     }));
 
