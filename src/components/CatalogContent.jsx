@@ -51,7 +51,6 @@ export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
 
   const selectedBrands = searchParams.getAll('brand');
   const [selectedCategories, setSelectedCategories] = useState([]);
-  const [inStockOnly, setInStockOnly] = useState(false);
   const [itemsPerPage, setItemsPerPage] = useState(() =>
     typeof window !== 'undefined' && window.matchMedia(MOBILE_BREAKPOINT).matches
       ? MOBILE_ITEMS_PER_PAGE
@@ -159,7 +158,6 @@ export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
 
   const handleClearAll = () => {
     setSelectedCategories([]);
-    setInStockOnly(false);
     const nextParams = new URLSearchParams(searchParams);
     nextParams.delete('brand');
     nextParams.delete('search');
@@ -168,7 +166,7 @@ export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchParams, selectedCategories, inStockOnly, searchQuery]);
+  }, [searchParams, selectedCategories, searchQuery]);
 
   const filteredItems = useMemo(() => {
     const q = normalizeFilterValue(searchQuery);
@@ -182,11 +180,6 @@ export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
         selectedCategories.length > 0 &&
         !selectedCategories.some((category) => getItemCategoryValues(item).includes(normalizeFilterValue(category)))
       ) return false;
-
-      if (inStockOnly) {
-        const isAvailable = item.availability && item.availability.toLowerCase().includes('in stock');
-        if (!isAvailable) return false;
-      }
 
       if (q) {
         const searchableValues = [
@@ -203,7 +196,7 @@ export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
 
       return true;
     });
-  }, [catalogItems, selectedBrands, selectedCategories, inStockOnly, searchQuery]);
+  }, [catalogItems, selectedBrands, selectedCategories, searchQuery]);
 
   const pageCount = Math.ceil(filteredItems.length / itemsPerPage);
   const visiblePage = Math.min(currentPage, Math.max(pageCount, 1));
@@ -217,11 +210,9 @@ export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
   const activeFiltersCount =
     selectedBrands.length +
     selectedCategories.length +
-    (inStockOnly ? 1 : 0) +
     (searchQuery ? 1 : 0);
   const activeNonBrandFiltersCount =
     selectedCategories.length +
-    (inStockOnly ? 1 : 0) +
     (searchQuery ? 1 : 0);
 
   const handleCopyOem = (id, oem) => {
@@ -351,22 +342,6 @@ export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
         </div>
       )}
 
-      <div className="pt-4 border-t border-gray-200">
-        <label className="flex items-center justify-between cursor-pointer select-none py-1 px-1.5 rounded-none hover:bg-gray-100 transition">
-          <div className="flex items-center gap-2.5">
-            <input
-              type="checkbox"
-              checked={inStockOnly}
-              onChange={(e) => setInStockOnly(e.target.checked)}
-              className="w-3.5 h-3.5 rounded-none border-gray-400 text-brand-orange accent-brand-orange cursor-pointer"
-            />
-            <span className={`text-xs ${inStockOnly ? 'font-bold text-brand-navy' : 'text-gray-700'}`}>
-              In Stock Only
-            </span>
-          </div>
-          <span className="w-2 h-2 rounded-none bg-emerald-600"></span>
-        </label>
-      </div>
     </div>
   );
 
@@ -527,15 +502,6 @@ export default function CatalogContent({ searchQuery = '', setSearchQuery }) {
                       </span>
                     );
                   })}
-
-                  {inStockOnly && (
-                    <span className="inline-flex items-center gap-1.5 px-2 py-1 bg-emerald-600 text-white text-[10px] font-medium rounded-none">
-                      <span>In Stock</span>
-                      <button type="button" onClick={() => setInStockOnly(false)} className="hover:text-black text-[9px]">
-                        <i className="fa-solid fa-xmark"></i>
-                      </button>
-                    </span>
-                  )}
 
                   {searchQuery && (
                     <span className="inline-flex items-center gap-1.5 px-2 py-1 bg-gray-200 text-gray-800 text-[10px] font-medium rounded-none">
