@@ -213,6 +213,7 @@ export default function AdminDataManager() {
         : `/api/admin/resources/${resourceKey}`;
       let saved;
       const savedRecords = [];
+      let skippedRecords = 0;
       let failedBatch = 0;
 
       try {
@@ -228,8 +229,16 @@ export default function AdminDataManager() {
           });
           const result = await readJson(response);
           if (bulkCreate) {
-            if (!Array.isArray(result)) throw new Error('The server returned an invalid bulk import response.');
-            savedRecords.push(...result);
+            if (isProductImport) {
+              if (!Array.isArray(result.created) || !Number.isSafeInteger(result.skipped)) {
+                throw new Error('The server returned an invalid product import response.');
+              }
+              savedRecords.push(...result.created);
+              skippedRecords += result.skipped;
+            } else {
+              if (!Array.isArray(result)) throw new Error('The server returned an invalid bulk import response.');
+              savedRecords.push(...result);
+            }
             if (isProductImport) {
               setImportProgress({
                 completed: index + 1,
@@ -242,15 +251,15 @@ export default function AdminDataManager() {
           }
         }
       } catch (requestError) {
-        if (bulkCreate && savedRecords.length) {
+        if (bulkCreate && (savedRecords.length || skippedRecords)) {
           setResources((current) => current.map((resource) => (
             resource.key === resourceKey
               ? { ...resource, count: resource.count + savedRecords.length }
               : resource
           )));
           await loadRecords();
-          setNotice(`${savedRecords.length} of ${document.length} records were created before the import stopped.`);
-          setError(`Batch ${failedBatch} of ${totalBatches} failed: ${requestError.message} Earlier batches were saved; the failed batch may have completed if the connection was interrupted. Review the collection before retrying.`);
+          setNotice(`${savedRecords.length} records created and ${skippedRecords} duplicates skipped before the import stopped.`);
+          setError(`Batch ${failedBatch} of ${totalBatches} failed: ${requestError.message} Earlier batches were processed; the failed batch may have completed if the connection was interrupted. Review the collection before retrying.`);
           return;
         }
         if (bulkCreate) {
@@ -265,7 +274,7 @@ export default function AdminDataManager() {
         setRecordData(null);
         setJsonText('');
         setAdvancedMode(false);
-        setNotice(`${savedRecords.length} records created.`);
+        setNotice(`${savedRecords.length} records created; ${skippedRecords} duplicates skipped.`);
         setResources((current) => current.map((resource) => (
           resource.key === resourceKey
             ? { ...resource, count: resource.count + savedRecords.length }
@@ -300,7 +309,10 @@ export default function AdminDataManager() {
     setError('');
     setNotice('');
     try {
-      const parsedDocument = advancedMode ? JSON.parse(jsonText) : recordData;
+      let parsedDocument = advancedMode ? JSON.parse(jsonText) : recordData;
+      if (resourceKey === 'products' && advancedMode && !selectedId && !Array.isArray(parsedDocument)) {
+        parsedDocument = [parsedDocument];
+      }
       const bulkCreate = Array.isArray(parsedDocument);
       if (bulkCreate && (selectedId || !advancedMode)) {
         throw new Error('Arrays are only supported when creating records in Advanced JSON mode.');
@@ -377,7 +389,7 @@ export default function AdminDataManager() {
 
       const { products, inferredCompatibilityCount } = normalizeImportedProducts(documents, schema.references);
       const unassignedCount = products.filter((product) => !product.brand || !product.category).length;
-      setJsonText(JSON.stringify(products.length === 1 && !Array.isArray(parsed) ? products[0] : products, null, 2));
+      setJsonText(JSON.stringify(products, null, 2));
       setNotice(
         `Loaded ${products.length} product${products.length === 1 ? '' : 's'} from ${file.name}.`
         + (inferredCompatibilityCount ? ` Used product names for compatibility on ${inferredCompatibilityCount} record${inferredCompatibilityCount === 1 ? '' : 's'}.` : '')

@@ -208,6 +208,8 @@ function parseDocument(body, model) {
         "slug",
         `${baseSlug}-${randomUUID().slice(0, 8)}`,
       );
+    } else {
+      setDocumentValue(normalizedBody, "slug", slug.value.trim().toLowerCase());
     }
 
     for (const path of ["brand", "category"]) {
@@ -356,6 +358,31 @@ export async function createAdminRecord(req, res) {
           });
       }
       const documents = req.body.map((record) => parseDocument(record, model));
+      if (model === CatalogItem) {
+        const seenSlugs = new Set();
+        const existingSlugs = new Set(
+          await model.distinct("slug", {
+            slug: { $in: documents.map((document) => document.slug) },
+          }),
+        );
+        let skipped = 0;
+        const newDocuments = documents.filter((document) => {
+          if (existingSlugs.has(document.slug) || seenSlugs.has(document.slug)) {
+            skipped += 1;
+            return false;
+          }
+          seenSlugs.add(document.slug);
+          return true;
+        });
+        const created = newDocuments.length
+          ? await model.insertMany(newDocuments)
+          : [];
+        return res.status(201).json({
+          created: created.map((document) => document.toObject()),
+          skipped,
+        });
+      }
+
       const created = await model.insertMany(documents);
       return res
         .status(201)
