@@ -5,7 +5,7 @@ import ProductModal from './ProductModal';
 import { useSiteData } from '../context/SiteDataContext';
 import { buildWhatsAppLink } from '../utils/contactLinks';
 
-const DESKTOP_ITEMS_PER_PAGE = 12;
+const DESKTOP_ITEMS_PER_PAGE = 15;
 const MOBILE_ITEMS_PER_PAGE = 8;
 const MOBILE_BREAKPOINT = '(max-width: 639px)';
 
