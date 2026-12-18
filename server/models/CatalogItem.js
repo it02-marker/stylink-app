@@ -4,10 +4,22 @@ const catalogItemSchema = new mongoose.Schema(
   {
     slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
     name: { type: String, required: true, trim: true },
-    brand: { type: mongoose.Schema.Types.ObjectId, ref: 'Brand', required: true, index: true },
+    brand: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Brand',
+      default: null,
+      index: true,
+      set: (value) => typeof value === 'string' && !value.trim() ? null : value,
+    },
     brandCode: { type: String, required: true, uppercase: true, index: true },
-    category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', required: true, index: true },
-    categorySlug: { type: String, required: true, lowercase: true, index: true },
+    category: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Category',
+      default: null,
+      index: true,
+      set: (value) => typeof value === 'string' && !value.trim() ? null : value,
+    },
+    categorySlug: { type: String, lowercase: true, default: '', index: true },
     oemNumbers: [{ type: String, trim: true, index: true }],
     compatibility: { type: String, required: true },
     stock: {

@@ -32,6 +32,57 @@ function editableJson(record) {
   );
 }
 
+function isObjectId(value) {
+  const id = typeof value === 'string'
+    ? value
+    : value && typeof value === 'object' && typeof value.$oid === 'string'
+      ? value.$oid
+      : '';
+  return /^[a-f\d]{24}$/i.test(id);
+}
+
+function isMissingReference(value) {
+  return value == null || value === '';
+}
+
+function matchesBrandName(productName, brand) {
+  const name = String(productName || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const candidates = [brand.name, brand.slug, brand.code]
+    .filter(Boolean)
+    .map((candidate) => String(candidate).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim())
+    .filter((candidate) => candidate.length >= 2);
+  return candidates.some((candidate) => ` ${name} `.includes(` ${candidate} `));
+}
+
+function normalizeImportedProducts(products, references) {
+  const brands = references.Brand || [];
+  const categories = references.Category || [];
+  let inferredCompatibilityCount = 0;
+
+  const normalized = products.map((product) => {
+    const record = { ...product };
+    if (isMissingReference(record.category)) {
+      const category = categories.find((option) => option.slug === record.categorySlug);
+      record.category = category?.value || null;
+    }
+
+    if (isMissingReference(record.brand)) {
+      const matches = brands.filter((option) => matchesBrandName(record.name, option));
+      record.brand = matches.length === 1 ? matches[0].value : null;
+    }
+
+    if (typeof record.compatibility !== 'string' || !record.compatibility.trim()) {
+      if (typeof record.name === 'string' && record.name.trim()) {
+        record.compatibility = record.name.trim();
+        inferredCompatibilityCount += 1;
+      }
+    }
+    return record;
+  });
+
+  return { products: normalized, inferredCompatibilityCount };
+}
+
 export default function AdminDataManager() {
   const [resources, setResources] = useState([]);
   const [resourceKey, setResourceKey] = useState('');
@@ -214,6 +265,24 @@ export default function AdminDataManager() {
       ) {
         throw new Error('Provide between 1 and 50 JSON record objects.');
       }
+      if (resourceKey === 'products') {
+        const productErrors = documents.flatMap((product, index) => {
+          const errors = [];
+          if (!isMissingReference(product.brand) && !isObjectId(product.brand)) {
+            errors.push(`product ${index + 1}: brand must be a Brand record ID`);
+          }
+          if (!isMissingReference(product.category) && !isObjectId(product.category)) {
+            errors.push(`product ${index + 1}: category must be a Category record ID`);
+          }
+          if (typeof product.compatibility !== 'string' || !product.compatibility.trim()) {
+            errors.push(`product ${index + 1}: compatibility is required`);
+          }
+          return errors;
+        });
+        if (productErrors.length) {
+          throw new Error(`${productErrors.join('; ')}. Use existing IDs from the Brands and Categories collections, or leave these references blank.`);
+        }
+      }
 
       const changeDescription = selectedId
         ? `update this record in ${selectedResource?.label}`
@@ -227,6 +296,41 @@ export default function AdminDataManager() {
       });
     } catch (requestError) {
       setError(requestError instanceof SyntaxError ? `Invalid JSON: ${requestError.message}` : requestError.message);
+    }
+  }
+
+  async function loadProductJsonFile(event) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+
+    setError('');
+    setNotice('');
+    try {
+      const contents = await file.text();
+      const parsed = JSON.parse(contents);
+      const documents = Array.isArray(parsed) ? parsed : [parsed];
+      if (
+        documents.length === 0
+        || documents.length > 50
+        || documents.some((record) => !record || typeof record !== 'object' || Array.isArray(record))
+      ) {
+        throw new Error('Choose a JSON object or an array of 1 to 50 product objects.');
+      }
+
+      const { products, inferredCompatibilityCount } = normalizeImportedProducts(documents, schema.references);
+      const unassignedCount = products.filter((product) => !product.brand || !product.category).length;
+      setJsonText(JSON.stringify(products.length === 1 && !Array.isArray(parsed) ? products[0] : products, null, 2));
+      setNotice(
+        `Loaded ${products.length} product${products.length === 1 ? '' : 's'} from ${file.name}.`
+        + (inferredCompatibilityCount ? ` Used product names for compatibility on ${inferredCompatibilityCount} record${inferredCompatibilityCount === 1 ? '' : 's'}.` : '')
+        + (unassignedCount ? ` ${unassignedCount} record${unassignedCount === 1 ? ' has' : 's have'} an unassigned brand or category; these will be saved as null.` : ''),
+      );
+    } catch (fileError) {
+      setError(fileError instanceof SyntaxError
+        ? `Invalid JSON file: ${fileError.message}`
+        : fileError.message || 'Could not read the JSON file.');
     }
   }
 
@@ -464,6 +568,17 @@ export default function AdminDataManager() {
             <div>
               {!selectedId && (
                 <p className="mb-2 text-xs text-slate-500">Paste one JSON object or an array of up to 50 records to insert multiple records.</p>
+              )}
+              {resourceKey === 'products' && !selectedId && (
+                <label className="mb-3 block text-xs font-medium text-slate-600">
+                  Load product JSON file (one product or an array of up to 50 products)
+                  <input
+                    type="file"
+                    accept=".json,application/json"
+                    onChange={loadProductJsonFile}
+                    className="admin-input mt-1"
+                  />
+                </label>
               )}
               <textarea
                 value={jsonText}

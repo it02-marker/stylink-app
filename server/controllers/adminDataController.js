@@ -106,6 +106,9 @@ async function getReferenceOptions(fields) {
         reference,
         records.map((record) => ({
           value: String(record._id),
+          name: record.name,
+          slug: record.slug,
+          code: record.code,
           label: record.name
             ? `${record.name}${record.code ? ` (${record.code})` : ""}`
             : record.label ||
