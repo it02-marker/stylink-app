@@ -72,10 +72,8 @@ function normalizeImportedProducts(products, references) {
     }
 
     if (typeof record.compatibility !== 'string' || !record.compatibility.trim()) {
-      if (typeof record.name === 'string' && record.name.trim()) {
-        record.compatibility = record.name.trim();
-        inferredCompatibilityCount += 1;
-      }
+      record.compatibility = 'N/A';
+      inferredCompatibilityCount += 1;
     }
     return record;
   });
@@ -98,6 +96,7 @@ export default function AdminDataManager() {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [importProgress, setImportProgress] = useState(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [pendingConfirmation, setPendingConfirmation] = useState(null);
@@ -202,26 +201,74 @@ export default function AdminDataManager() {
     setSaving(true);
     setError('');
     setNotice('');
+    const isProductImport = bulkCreate && resourceKey === 'products';
+    const batchSize = 50;
+    const totalBatches = bulkCreate ? Math.ceil(document.length / batchSize) : 0;
+    if (isProductImport) {
+      setImportProgress({ completed: 0, total: totalBatches, recordCount: document.length });
+    }
     try {
       const url = recordId
         ? `/api/admin/resources/${resourceKey}/${recordId}`
         : `/api/admin/resources/${resourceKey}`;
-      const response = await fetch(url, {
-        method: recordId ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(document),
-      });
-      const saved = await readJson(response);
+      let saved;
+      const savedRecords = [];
+      let failedBatch = 0;
+
+      try {
+        for (let index = 0; index < (bulkCreate ? totalBatches : 1); index += 1) {
+          failedBatch = index + 1;
+          const batch = bulkCreate
+            ? document.slice(index * batchSize, (index + 1) * batchSize)
+            : document;
+          const response = await fetch(url, {
+            method: recordId ? 'PUT' : 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(batch),
+          });
+          const result = await readJson(response);
+          if (bulkCreate) {
+            if (!Array.isArray(result)) throw new Error('The server returned an invalid bulk import response.');
+            savedRecords.push(...result);
+            if (isProductImport) {
+              setImportProgress({
+                completed: index + 1,
+                total: totalBatches,
+                recordCount: document.length,
+              });
+            }
+          } else {
+            saved = result;
+          }
+        }
+      } catch (requestError) {
+        if (bulkCreate && savedRecords.length) {
+          setResources((current) => current.map((resource) => (
+            resource.key === resourceKey
+              ? { ...resource, count: resource.count + savedRecords.length }
+              : resource
+          )));
+          await loadRecords();
+          setNotice(`${savedRecords.length} of ${document.length} records were created before the import stopped.`);
+          setError(`Batch ${failedBatch} of ${totalBatches} failed: ${requestError.message} Earlier batches were saved; the failed batch may have completed if the connection was interrupted. Review the collection before retrying.`);
+          return;
+        }
+        if (bulkCreate) {
+          throw new Error(`Batch ${failedBatch} of ${totalBatches} failed: ${requestError.message}`);
+        }
+        throw requestError;
+      }
+
       if (bulkCreate) {
         await loadRecords();
         setSelectedId('');
         setRecordData(null);
         setJsonText('');
         setAdvancedMode(false);
-        setNotice(`${saved.length} records created.`);
+        setNotice(`${savedRecords.length} records created.`);
         setResources((current) => current.map((resource) => (
           resource.key === resourceKey
-            ? { ...resource, count: resource.count + saved.length }
+            ? { ...resource, count: resource.count + savedRecords.length }
             : resource
         )));
         return;
@@ -243,6 +290,7 @@ export default function AdminDataManager() {
     } catch (requestError) {
       setError(requestError.message);
     } finally {
+      setImportProgress(null);
       setSaving(false);
     }
   }
@@ -260,17 +308,17 @@ export default function AdminDataManager() {
       let documents = bulkCreate ? parsedDocument : [parsedDocument];
       if (
         documents.length === 0
-        || documents.length > 50
+        || (documents.length > 50 && resourceKey !== 'products')
         || documents.some((record) => !record || typeof record !== 'object' || Array.isArray(record))
       ) {
-        throw new Error('Provide between 1 and 50 JSON record objects.');
+        throw new Error(resourceKey === 'products'
+          ? 'Provide at least 1 JSON product object.'
+          : 'Provide between 1 and 50 JSON record objects.');
       }
       if (resourceKey === 'products') {
         documents = documents.map((product) => (
           (typeof product.compatibility !== 'string' || !product.compatibility.trim())
-          && typeof product.name === 'string'
-          && product.name.trim()
-            ? { ...product, compatibility: product.name.trim() }
+            ? { ...product, compatibility: 'N/A' }
             : product
         ));
         const productErrors = documents.flatMap((product, index) => {
@@ -280,9 +328,6 @@ export default function AdminDataManager() {
           }
           if (!isMissingReference(product.category) && !isObjectId(product.category)) {
             errors.push(`product ${index + 1}: category must be a Category record ID`);
-          }
-          if (typeof product.compatibility !== 'string' || !product.compatibility.trim()) {
-            errors.push(`product ${index + 1}: compatibility is required`);
           }
           return errors;
         });
@@ -325,10 +370,9 @@ export default function AdminDataManager() {
       const documents = Array.isArray(parsed) ? parsed : [parsed];
       if (
         documents.length === 0
-        || documents.length > 50
         || documents.some((record) => !record || typeof record !== 'object' || Array.isArray(record))
       ) {
-        throw new Error('Choose a JSON object or an array of 1 to 50 product objects.');
+        throw new Error('Choose a JSON object or a non-empty array of product objects.');
       }
 
       const { products, inferredCompatibilityCount } = normalizeImportedProducts(documents, schema.references);
@@ -648,6 +692,12 @@ export default function AdminDataManager() {
             <p id="admin-confirmation-message" className="mt-2 text-sm leading-6 text-slate-600">
               {pendingConfirmation.message}
             </p>
+            {confirmationBusy && importProgress && (
+            <p role="status" className="mt-3 text-sm font-medium text-orange-700">
+              Uploading batch {Math.min(importProgress.completed + 1, importProgress.total)} of {importProgress.total}…
+              {importProgress.completed > 0 && ` ${Math.min(importProgress.completed * 50, importProgress.recordCount)} products uploaded.`}
+            </p>
+            )}
             <div className="mt-6 flex justify-end gap-3">
               <button
                 type="button"

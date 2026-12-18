@@ -2,6 +2,7 @@ import Branch from "../models/Branch.js";
 import Brand from "../models/Brand.js";
 import CatalogItem from "../models/CatalogItem.js";
 import Category from "../models/Category.js";
+import { randomUUID } from "node:crypto";
 import Inquiry from "../models/Inquiry.js";
 import SiteSettings from "../models/SiteSettings.js";
 import Testimonial from "../models/Testimonial.js";
@@ -166,17 +167,54 @@ function parseDocument(body, model) {
 
   const normalizedBody = normalizeExtendedJson(body);
   if (model === CatalogItem) {
-    const compatibility = getDocumentValue(normalizedBody, "compatibility");
+    const defaultText = (path, fallback = "N/A") => {
+      const current = getDocumentValue(normalizedBody, path);
+      if (
+        !current.exists ||
+        typeof current.value !== "string" ||
+        !current.value.trim()
+      ) {
+        setDocumentValue(normalizedBody, path, fallback);
+      }
+    };
+    const slug = getDocumentValue(normalizedBody, "slug");
     const name = getDocumentValue(normalizedBody, "name");
+    const productName =
+      name.exists && typeof name.value === "string" && name.value.trim()
+        ? name.value.trim()
+        : "N/A";
+
+    defaultText("name");
+    defaultText("brandCode");
+    defaultText("categorySlug");
+    defaultText("compatibility");
+    defaultText("description");
+    defaultText("stock.statusLabel");
+
     if (
-      (!compatibility.exists ||
-        typeof compatibility.value !== "string" ||
-        !compatibility.value.trim()) &&
-      name.exists &&
-      typeof name.value === "string" &&
-      name.value.trim()
+      !slug.exists ||
+      typeof slug.value !== "string" ||
+      !slug.value.trim()
     ) {
-      setDocumentValue(normalizedBody, "compatibility", name.value.trim());
+      const baseSlug = productName
+        .toLowerCase()
+        .normalize("NFKD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "")
+        .slice(0, 80) || "product";
+      setDocumentValue(
+        normalizedBody,
+        "slug",
+        `${baseSlug}-${randomUUID().slice(0, 8)}`,
+      );
+    }
+
+    for (const path of ["brand", "category"]) {
+      const reference = getDocumentValue(normalizedBody, path);
+      if (!reference.exists || reference.value === "") {
+        setDocumentValue(normalizedBody, path, null);
+      }
     }
   }
 
@@ -204,20 +242,9 @@ function parseDocument(body, model) {
       .filter((path) => !RESERVED_FIELDS.has(path))
       .map((path) => path.split(".")[0]),
   );
-  const unknownFields = Object.keys(normalizedBody).filter(
-    (field) => !RESERVED_FIELDS.has(field) && !schemaFields.has(field),
-  );
-  if (unknownFields.length) {
-    const error = new Error(
-      `Unknown field${unknownFields.length === 1 ? "" : "s"}: ${unknownFields.join(", ")}`,
-    );
-    error.statusCode = 400;
-    throw error;
-  }
-
   return Object.fromEntries(
     Object.entries(normalizedBody).filter(
-      ([field]) => !RESERVED_FIELDS.has(field),
+      ([field]) => !RESERVED_FIELDS.has(field) && schemaFields.has(field),
     ),
   );
 }
