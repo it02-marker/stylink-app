@@ -252,12 +252,12 @@ export default function AdminDataManager() {
     setError('');
     setNotice('');
     try {
-      const document = advancedMode ? JSON.parse(jsonText) : recordData;
-      const bulkCreate = Array.isArray(document);
+      const parsedDocument = advancedMode ? JSON.parse(jsonText) : recordData;
+      const bulkCreate = Array.isArray(parsedDocument);
       if (bulkCreate && (selectedId || !advancedMode)) {
         throw new Error('Arrays are only supported when creating records in Advanced JSON mode.');
       }
-      const documents = bulkCreate ? document : [document];
+      let documents = bulkCreate ? parsedDocument : [parsedDocument];
       if (
         documents.length === 0
         || documents.length > 50
@@ -266,6 +266,13 @@ export default function AdminDataManager() {
         throw new Error('Provide between 1 and 50 JSON record objects.');
       }
       if (resourceKey === 'products') {
+        documents = documents.map((product) => (
+          (typeof product.compatibility !== 'string' || !product.compatibility.trim())
+          && typeof product.name === 'string'
+          && product.name.trim()
+            ? { ...product, compatibility: product.name.trim() }
+            : product
+        ));
         const productErrors = documents.flatMap((product, index) => {
           const errors = [];
           if (!isMissingReference(product.brand) && !isObjectId(product.brand)) {
@@ -282,6 +289,11 @@ export default function AdminDataManager() {
         if (productErrors.length) {
           throw new Error(`${productErrors.join('; ')}. Use existing IDs from the Brands and Categories collections, or leave these references blank.`);
         }
+      }
+      const document = bulkCreate ? documents : documents[0];
+      if (resourceKey === 'products') {
+        setJsonText(JSON.stringify(document, null, 2));
+        if (!advancedMode && !bulkCreate) setRecordData(document);
       }
 
       const changeDescription = selectedId

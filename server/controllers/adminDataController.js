@@ -165,6 +165,21 @@ function parseDocument(body, model) {
   }
 
   const normalizedBody = normalizeExtendedJson(body);
+  if (model === CatalogItem) {
+    const compatibility = getDocumentValue(normalizedBody, "compatibility");
+    const name = getDocumentValue(normalizedBody, "name");
+    if (
+      (!compatibility.exists ||
+        typeof compatibility.value !== "string" ||
+        !compatibility.value.trim()) &&
+      name.exists &&
+      typeof name.value === "string" &&
+      name.value.trim()
+    ) {
+      setDocumentValue(normalizedBody, "compatibility", name.value.trim());
+    }
+  }
+
   for (const [path, schemaType] of Object.entries(model.schema.paths)) {
     if (schemaType.instance !== "Array") continue;
     const value = getDocumentValue(normalizedBody, path);
