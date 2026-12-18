@@ -212,8 +212,8 @@ export default function AdminDataManager() {
         ? `/api/admin/resources/${resourceKey}/${recordId}`
         : `/api/admin/resources/${resourceKey}`;
       let saved;
-      const savedRecords = [];
-      let skippedRecords = 0;
+      let createdCount = 0;
+      let updatedCount = 0;
       let failedBatch = 0;
 
       try {
@@ -230,14 +230,14 @@ export default function AdminDataManager() {
           const result = await readJson(response);
           if (bulkCreate) {
             if (isProductImport) {
-              if (!Array.isArray(result.created) || !Number.isSafeInteger(result.skipped)) {
+              if (!Number.isSafeInteger(result.createdCount) || !Number.isSafeInteger(result.updatedCount)) {
                 throw new Error('The server returned an invalid product import response.');
               }
-              savedRecords.push(...result.created);
-              skippedRecords += result.skipped;
+              createdCount += result.createdCount;
+              updatedCount += result.updatedCount;
             } else {
               if (!Array.isArray(result)) throw new Error('The server returned an invalid bulk import response.');
-              savedRecords.push(...result);
+              createdCount += result.length;
             }
             if (isProductImport) {
               setImportProgress({
@@ -251,14 +251,14 @@ export default function AdminDataManager() {
           }
         }
       } catch (requestError) {
-        if (bulkCreate && (savedRecords.length || skippedRecords)) {
+        if (bulkCreate && (createdCount || updatedCount)) {
           setResources((current) => current.map((resource) => (
             resource.key === resourceKey
-              ? { ...resource, count: resource.count + savedRecords.length }
+              ? { ...resource, count: resource.count + createdCount }
               : resource
           )));
           await loadRecords();
-          setNotice(`${savedRecords.length} records created and ${skippedRecords} duplicates skipped before the import stopped.`);
+          setNotice(`${createdCount} products created and ${updatedCount} duplicates updated before the import stopped.`);
           setError(`Batch ${failedBatch} of ${totalBatches} failed: ${requestError.message} Earlier batches were processed; the failed batch may have completed if the connection was interrupted. Review the collection before retrying.`);
           return;
         }
@@ -274,10 +274,12 @@ export default function AdminDataManager() {
         setRecordData(null);
         setJsonText('');
         setAdvancedMode(false);
-        setNotice(`${savedRecords.length} records created; ${skippedRecords} duplicates skipped.`);
+        setNotice(isProductImport
+        ? `${createdCount} products created; ${updatedCount} existing or repeated slugs updated.`
+        : `${createdCount} records created.`);
         setResources((current) => current.map((resource) => (
           resource.key === resourceKey
-            ? { ...resource, count: resource.count + savedRecords.length }
+          ? { ...resource, count: resource.count + createdCount }
             : resource
         )));
         return;

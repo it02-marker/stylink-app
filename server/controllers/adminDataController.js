@@ -359,27 +359,26 @@ export async function createAdminRecord(req, res) {
       }
       const documents = req.body.map((record) => parseDocument(record, model));
       if (model === CatalogItem) {
-        const seenSlugs = new Set();
-        const existingSlugs = new Set(
-          await model.distinct("slug", {
-            slug: { $in: documents.map((document) => document.slug) },
-          }),
+        const latestBySlug = new Map();
+        for (const document of documents) latestBySlug.set(document.slug, document);
+        const coalescedCount = documents.length - latestBySlug.size;
+        const latestDocuments = [...latestBySlug.values()];
+        await Promise.all(
+          latestDocuments.map((document) => new model(document).validate()),
         );
-        let skipped = 0;
-        const newDocuments = documents.filter((document) => {
-          if (existingSlugs.has(document.slug) || seenSlugs.has(document.slug)) {
-            skipped += 1;
-            return false;
-          }
-          seenSlugs.add(document.slug);
-          return true;
-        });
-        const created = newDocuments.length
-          ? await model.insertMany(newDocuments)
-          : [];
-        return res.status(201).json({
-          created: created.map((document) => document.toObject()),
-          skipped,
+        const result = await model.bulkWrite(
+          latestDocuments.map((document) => ({
+            updateOne: {
+              filter: { slug: document.slug },
+              update: { $set: document },
+              upsert: true,
+            },
+          })),
+          { ordered: true },
+        );
+        return res.status(200).json({
+          createdCount: result.upsertedCount,
+          updatedCount: result.matchedCount + coalescedCount,
         });
       }
 
