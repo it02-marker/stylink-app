@@ -2,6 +2,9 @@ import { metric } from '@vercel/functions';
 import { readFile } from 'node:fs/promises';
 
 const API_BASE_URL = process.env.SITE_API_URL || 'https://stylink-api-n2gn.onrender.com/api';
+const SITE_NAME = 'Stylink Truck Parts';
+const SOCIAL_IMAGE_PATH = '/images/willovale/stylink-exterior.png';
+const INDEXABLE_PATHS = ['/', '/catalog', '/about', '/outlets'];
 const PAGE_DATA_PATHS = {
   common: {
     siteSettings: '/site-settings',
@@ -83,6 +86,15 @@ async function fetchPageData(urlPath) {
   };
 }
 
+function getSiteOrigin(host) {
+  const configuredUrl = process.env.SITE_URL;
+  const url = new URL(configuredUrl || `https://${host}`);
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
+    throw new Error('SITE_URL must be a valid public HTTP or HTTPS URL');
+  }
+  return url.origin;
+}
+
 function getMetadata(path, data) {
   const productId = path.startsWith('/catalog/') ? path.split('/').at(-1) : null;
   const product = productId && data.catalogItems.find((item) => item.id === productId);
@@ -107,7 +119,9 @@ function getMetadata(path, data) {
   const metadata = product
     ? {
         title: `${product.name} | Stylink Truck Parts`,
-        description: product.description || `${product.name} truck part from Stylink Truck Parts in Zimbabwe.`,
+        description: product.description && product.description !== 'N/A'
+          ? product.description
+          : `${product.name} heavy-duty truck spare available from Stylink Truck Parts in Zimbabwe.`,
       }
     : metadataByPath[path] || (path === '/admin'
       ? {
@@ -122,6 +136,8 @@ function getMetadata(path, data) {
   return {
     title: metadata.title,
     description: String(metadata.description || '').slice(0, 160),
+    product,
+    noIndex: path === '/admin' || !metadataByPath[path] && !product,
   };
 }
 
@@ -143,15 +159,157 @@ function escapeHtml(value) {
   })[character]);
 }
 
+function escapeXml(value) {
+  return String(value).replace(/[<>&"']/g, (character) => ({
+    '<': '&lt;',
+    '>': '&gt;',
+    '&': '&amp;',
+    '"': '&quot;',
+    "'": '&apos;',
+  })[character]);
+}
+
+function buildStructuredData(path, data, origin, metadata) {
+  const graph = [];
+  const business = {
+    '@type': 'AutoPartsStore',
+    '@id': `${origin}/#business`,
+    name: SITE_NAME,
+    url: `${origin}/`,
+    logo: `${origin}/favicon.png`,
+    image: `${origin}${SOCIAL_IMAGE_PATH}`,
+    description: 'Wholesale and retail supplier of heavy-duty truck and commercial auto parts in Zimbabwe.',
+    areaServed: { '@type': 'Country', name: 'Zimbabwe' },
+    priceRange: '$$',
+    sameAs: (data.socialLinks || []).map((link) => link.href).filter(Boolean),
+  };
+  const phone = data.contactInfo?.primaryPhone;
+  if (phone) business.telephone = phone;
+  const headquarters = (data.branches || []).find((branch) => /headquarters|head office/i.test(branch.name || ''))
+    || (data.branches || [])[0];
+  if (headquarters?.address) {
+    const address = headquarters.address;
+    business.address = {
+      '@type': 'PostalAddress',
+      streetAddress: [address.street, address.suburb].filter(Boolean).join(', '),
+      addressLocality: address.city || 'Harare',
+      addressCountry: 'ZW',
+    };
+  }
+  graph.push(business);
+
+  graph.push({
+    '@type': 'WebSite',
+    '@id': `${origin}/#website`,
+    url: `${origin}/`,
+    name: SITE_NAME,
+    publisher: { '@id': `${origin}/#business` },
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: `${origin}/catalog?search={search_term_string}`,
+      'query-input': 'required name=search_term_string',
+    },
+  });
+
+  if (metadata.product) {
+    const product = metadata.product;
+    const productData = {
+      '@type': 'Product',
+      name: product.name,
+      description: metadata.description,
+      sku: product.id,
+      url: `${origin}/catalog/${encodeURIComponent(product.id)}`,
+    };
+    if (product.oemNumber) productData.mpn = product.oemNumber;
+    if (product.brandDetails?.name) {
+      productData.brand = { '@type': 'Brand', name: product.brandDetails.name };
+    }
+    if (product.image) {
+      productData.image = new URL(product.image, `${origin}/`).href;
+    }
+    if (product.categoryDetails?.label || product.category) {
+      productData.category = product.categoryDetails?.label || product.category;
+    }
+    graph.push(productData);
+  }
+
+  const breadcrumbItems = path === '/'
+    ? []
+    : [
+        { name: 'Home', path: '/' },
+        ...(path.startsWith('/catalog/')
+          ? [
+              { name: 'Catalog', path: '/catalog' },
+              { name: metadata.product?.name || 'Product', path },
+            ]
+          : [{
+              name: path === '/catalog' ? 'Catalog' : path === '/about' ? 'About Us' : 'Outlets',
+              path,
+            }]),
+      ];
+  if (breadcrumbItems.length) {
+    graph.push({
+      '@type': 'BreadcrumbList',
+      itemListElement: breadcrumbItems.map((item, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        name: item.name,
+        item: `${origin}${item.path}`,
+      })),
+    });
+  }
+
+  return { '@context': 'https://schema.org', '@graph': graph };
+}
+
+async function sendRobots(res, origin) {
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  return res.status(200).send(`User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: ${origin}/sitemap.xml\n`);
+}
+
+async function sendSitemap(res, origin) {
+  const response = await fetch(`${API_BASE_URL}/catalog`, {
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) throw new Error(`Sitemap catalog request failed with status ${response.status}`);
+  const products = await response.json();
+  const urls = [
+    ...INDEXABLE_PATHS.map((path) => `${origin}${path}`),
+    ...(Array.isArray(products) ? products : [])
+      .filter((product) => product.id)
+      .slice(0, 50_000 - INDEXABLE_PATHS.length)
+      .map((product) => `${origin}/catalog/${encodeURIComponent(product.id)}`),
+  ];
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((url) => `  <url><loc>${escapeXml(url)}</loc></url>`).join('\n')}\n</urlset>`;
+  res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300');
+  return res.status(200).send(xml);
+}
+
 async function createHtml(path, data, host, location = path) {
   const template = await readFile(new URL('../dist/client/index.html', import.meta.url), 'utf8');
   const metadata = getMetadata(path, data);
-  const origin = `https://${host}`;
+  const origin = getSiteOrigin(host);
+  const canonicalUrl = `${origin}${path}`;
+  const socialImage = `${origin}${SOCIAL_IMAGE_PATH}`;
+  const structuredData = JSON.stringify(buildStructuredData(path, data, origin, metadata)).replace(/</g, '\\u003c');
   const headTags = [
+    `<meta name="robots" content="${metadata.noIndex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large'}" />`,
+    `<meta property="og:site_name" content="${escapeHtml(SITE_NAME)}" />`,
+    `<meta property="og:locale" content="en_ZW" />`,
     `<meta property="og:title" content="${escapeHtml(metadata.title)}" />`,
     `<meta property="og:description" content="${escapeHtml(metadata.description)}" />`,
-    '<meta property="og:type" content="website" />',
-    `<link rel="canonical" href="${escapeHtml(`${origin}${path}`)}" />`,
+    `<meta property="og:type" content="${metadata.product ? 'product' : 'website'}" />`,
+    `<meta property="og:url" content="${escapeHtml(canonicalUrl)}" />`,
+    `<meta property="og:image" content="${escapeHtml(metadata.product?.image ? new URL(metadata.product.image, `${origin}/`).href : socialImage)}" />`,
+    '<meta property="og:image:alt" content="Stylink Truck Parts heavy-duty truck spares in Zimbabwe" />',
+    '<meta name="twitter:card" content="summary_large_image" />',
+    `<meta name="twitter:title" content="${escapeHtml(metadata.title)}" />`,
+    `<meta name="twitter:description" content="${escapeHtml(metadata.description)}" />`,
+    `<meta name="twitter:image" content="${escapeHtml(metadata.product?.image ? new URL(metadata.product.image, `${origin}/`).href : socialImage)}" />`,
+    `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />`,
+    `<script type="application/ld+json">${structuredData}</script>`,
   ].join('\n    ');
   const safeData = JSON.stringify(data).replace(/</g, '\\u003c');
 
@@ -186,6 +344,10 @@ export default async function handler(req, res) {
       metric('site.ssr.requests', 1, { outcome: 'method_not_allowed' });
       return res.status(405).send('Method Not Allowed');
     }
+
+    const origin = getSiteOrigin(req.headers['x-forwarded-host'] || req.headers.host);
+    if (pathname === '/robots.txt') return sendRobots(res, origin);
+    if (pathname === '/sitemap.xml') return sendSitemap(res, origin);
 
     const dataStartedAt = performance.now();
     let data;

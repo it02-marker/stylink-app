@@ -87,7 +87,9 @@ To remove database collections for content now maintained in the frontend, confi
 
 ## Deploy on Vercel
 
-Import this repository in Vercel with the repository root as the project root. Vercel runs the Vite client and server-rendered builds; public routes are rendered with required dynamic backend data before the HTML is sent to visitors and search engines. Set `SITE_API_URL` only if the API base URL differs from `https://stylink-api-n2gn.onrender.com/api`, and update the `/api` rewrite destination in `vercel.json` to match.
+Import this repository in Vercel with the repository root as the project root. Vercel runs the Vite client and server-rendered builds; public routes are rendered with required dynamic backend data before the HTML is sent to visitors and search engines. Set `SITE_URL` to the canonical production origin (for example, `https://www.example.com`) and `SITE_API_URL` only if the API base URL differs from `https://stylink-api-n2gn.onrender.com/api`; update the `/api` rewrite destination in `vercel.json` to match.
+
+The server-rendered pages provide per-page canonical, Open Graph, and Twitter metadata, JSON-LD for the business, breadcrumbs, and catalog products, and `noindex` directives for admin and missing pages. `/robots.txt` links to a generated `/sitemap.xml` containing public pages and catalog product URLs.
 
 Connect the repository to Vercel and assign the production domain there. GitHub Actions now verifies the SSR build instead of publishing a static GitHub Pages deployment, since GitHub Pages cannot run the server renderer. Server-rendered HTML is edge-cached briefly; data changes may take up to 30 seconds to appear on cached pages.
 
